@@ -10,44 +10,47 @@ const I18N = {
     p: "प्रेजेंट",
     hd: "हाफ डे",
     a: "एब्सेंट",
-    chooseAtt: "हाज़िरी चुनें",
-    month: "महीना चुनें",
-    days: "दिन",
-    gross: "कुल मजदूरी",
+    chooseOption: "विकल्प चुनें",
+    addAdvBtn: "एडवांस जोड़ें",
+    settleBtn: "हिसाब पूरा / नया चक्र",
+    settleModalBtn: "महीना हिसाब / नया चक्र",
     actList: "एक्टिव लेबर",
     archList: "आर्काइव लेबर",
     viewArch: "Archive देखें",
     viewAct: "Active देखें",
-    lpHint: "किसी नाम पर देर तक दबाएं (Long Press) तो Edit और Archive दिखेगा",
+    lpHint: "किसी प्रोफ़ाइल पर देर तक दबाएं (Long Press) तो Edit और Archive दिखेगा",
     edit: "एडिट करें",
     arch: "आर्काइव करें",
     unarch: "वापस लाएं",
     editName: "नाम",
     editRate: "रोज़ का रेट (₹)",
     save: "सेव करें",
-    lang: "भाषा / Language",
-    devBadge: "DEVELOPER",
+    themeLbl: "थीम / Theme",
+    optLight: "Light (लाइट)",
+    optDark: "Dark (डार्क)",
+    langLbl: "भाषा / Language",
     devBio: "भरोसेमंद और आसान डिजिटल हिसाब सिस्टम तैयार करने वाले डेवलपर। ठेकेदार और बिज़नेस के काम को तेज़, साफ़ और बिना उलझन के बनाने के लिए समर्पित।",
     segMoney: "एडवांस / पेमेंट",
     segLab: "नया लेबर",
     plusLab: "लेबर चुनें",
     plusType: "प्रकार",
     optAdv: "एडवांस दिया",
-    optPay: "पेमेंट दिया",
+    optPay: "पेमेंट / हिसाब दिया",
     plusDate: "तारीख",
     plusAmt: "रकम (₹)",
     addLabBtn: "लेबर जोड़ें",
     newName: "लेबर का नाम",
     newRate: "रोज़ की दिहाड़ी (₹)",
+    pfDays: "काम के दिन",
     pfAdv: "कुल एडवांस",
     pfBal: "देने लायक बाकी",
-    pfDays: "काम के दिन",
-    pfGiveAdv: "एडवांस / पेमेंट दें",
+    pfStart: "काम शुरू होने की तारीख:",
+    pfHist: "तारीख़वार पैसा व हिसाब का रिकॉर्ड",
+    noHist: "कोई पैसा एंट्री नहीं मिली",
     nHome: "होम",
-    nHisab: "हिसाब",
     nLab: "लेबर",
-    nSet: "सेटिंग",
-    saved: "सेव हो गया"
+    saved: "सेव हो गया",
+    settledMsg: "हिसाब पूरा करके नया चक्र शुरू कर दिया गया"
   },
   en: {
     title: "Labour Hisab",
@@ -58,53 +61,60 @@ const I18N = {
     p: "Present",
     hd: "Half Day",
     a: "Absent",
-    chooseAtt: "Select Attendance",
-    month: "Select Month",
-    days: "Days",
-    gross: "Gross Wages",
+    chooseOption: "Choose Action",
+    addAdvBtn: "Add Advance",
+    settleBtn: "Settle / New Cycle",
+    settleModalBtn: "Settle & New Cycle",
     actList: "Active Labours",
     archList: "Archived Labours",
     viewArch: "View Archive",
     viewAct: "View Active",
-    lpHint: "Long-press a labour card to Edit or Archive",
+    lpHint: "Long-press a profile to Edit or Archive",
     edit: "Edit",
     arch: "Archive",
     unarch: "Restore",
     editName: "Name",
     editRate: "Daily Rate (₹)",
     save: "Save",
-    lang: "Language / भाषा",
-    devBadge: "DEVELOPER",
+    themeLbl: "Theme / थीम",
+    optLight: "Light",
+    optDark: "Dark",
+    langLbl: "Language / भाषा",
     devBio: "Developer focused on building clean, fast, and practical ledger tools that make contractor and business accounting effortless.",
     segMoney: "Advance / Pay",
     segLab: "New Labour",
     plusLab: "Select Labour",
     plusType: "Type",
     optAdv: "Advance Given",
-    optPay: "Payment Settled",
+    optPay: "Payment / Settlement",
     plusDate: "Date",
     plusAmt: "Amount (₹)",
     addLabBtn: "Add Labour",
     newName: "Labour Name",
     newRate: "Daily Rate (₹)",
+    pfDays: "Days Worked",
     pfAdv: "Total Advance",
     pfBal: "Net Payable",
-    pfDays: "Work Days",
-    pfGiveAdv: "Give Advance / Pay",
+    pfStart: "Working Since:",
+    pfHist: "Date-wise Money & Settlement History",
+    noHist: "No money entries found",
     nHome: "Home",
-    nHisab: "Hisab",
     nLab: "Labours",
-    nSet: "Settings",
-    saved: "Saved"
+    saved: "Saved",
+    settledMsg: "Cycle settled and reset"
   }
 };
 
 let lang = "hi";
+let theme = localStorage.getItem("lh_theme") || "light";
 let showArchived = false;
 let labours = [];
 let attMap = {};
+let allAttendance = [];
+let allMoney = [];
 let monthlyRows = [];
-let attTargetId = null;
+
+let actionTargetId = null;
 let lpTargetId = null;
 let editTargetId = null;
 let profileTargetId = null;
@@ -115,8 +125,8 @@ function showToast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg;
   el.style.display = "block";
-  clearTimeout(window.__toastT);
-  window.__toastT = setTimeout(() => { el.style.display = "none"; }, 1900);
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 2000);
 }
 
 async function apiGet(query) {
@@ -131,6 +141,17 @@ async function apiPost(payload) {
     body: JSON.stringify(payload)
   });
   return res.json();
+}
+
+function normDate(val) {
+  if (!val) return "";
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  return s;
 }
 
 function initials(name) {
@@ -152,6 +173,13 @@ function statsFor(id) {
   };
 }
 
+function changeTheme(nextTheme) {
+  theme = nextTheme === "dark" ? "dark" : "light";
+  localStorage.setItem("lh_theme", theme);
+  document.documentElement.setAttribute("data-theme", theme);
+  document.getElementById("themeSelect").value = theme;
+}
+
 function changeLang(nextLang) {
   lang = nextLang;
   applyTexts();
@@ -160,11 +188,13 @@ function changeLang(nextLang) {
 function applyTexts() {
   document.getElementById("uiTitle").textContent = t("title");
   document.getElementById("uiSub").textContent = t("sub");
-  document.getElementById("attModalTitle").textContent = t("chooseAtt");
-  document.getElementById("attPickP").textContent = t("p");
-  document.getElementById("attPickHD").textContent = t("hd");
-  document.getElementById("attPickA").textContent = t("a");
-  document.getElementById("lblMonth").textContent = t("month");
+  document.getElementById("actModalTitle").textContent = t("chooseOption");
+  document.getElementById("pickP").textContent = t("p");
+  document.getElementById("pickHD").textContent = t("hd");
+  document.getElementById("pickA").textContent = t("a");
+  document.getElementById("pickAdv").textContent = t("addAdvBtn");
+  document.getElementById("pickSettle").textContent = t("settleBtn");
+  document.getElementById("pfBtnSettle").textContent = t("settleModalBtn");
   document.getElementById("lblLabList").textContent = showArchived ? t("archList") : t("actList");
   document.getElementById("btnArchToggle").textContent = showArchived ? t("viewAct") : t("viewArch");
   document.getElementById("lblLongPressHint").textContent = t("lpHint");
@@ -173,8 +203,10 @@ function applyTexts() {
   document.getElementById("lblEditName").textContent = t("editName");
   document.getElementById("lblEditRate").textContent = t("editRate");
   document.getElementById("btnSaveEdit").textContent = t("save");
-  document.getElementById("lblLang").textContent = t("lang");
-  document.getElementById("lblDevBadge").textContent = t("devBadge");
+  document.getElementById("lblTheme").textContent = t("themeLbl");
+  document.getElementById("optLight").textContent = t("optLight");
+  document.getElementById("optDark").textContent = t("optDark");
+  document.getElementById("lblLang").textContent = t("langLbl");
   document.getElementById("lblDevBio").textContent = t("devBio");
   document.getElementById("segMoney").textContent = t("segMoney");
   document.getElementById("segLab").textContent = t("segLab");
@@ -188,24 +220,24 @@ function applyTexts() {
   document.getElementById("lblNewName").textContent = t("newName");
   document.getElementById("lblNewRate").textContent = t("newRate");
   document.getElementById("btnSubmitLabour").textContent = t("addLabBtn");
+  document.getElementById("pfLblDays").textContent = t("pfDays");
   document.getElementById("pfLblAdv").textContent = t("pfAdv");
   document.getElementById("pfLblBal").textContent = t("pfBal");
-  document.getElementById("pfLblDays").textContent = t("pfDays");
-  document.getElementById("pfBtnAdv").textContent = t("pfGiveAdv");
-  document.getElementById("nav-home").textContent = t("nHome");
-  document.getElementById("nav-hisab").textContent = t("nHisab");
-  document.getElementById("nav-labours").textContent = t("nLab");
-  document.getElementById("nav-settings").textContent = t("nSet");
+  document.getElementById("pfLblStart").textContent = t("pfStart");
+  document.getElementById("pfLblHistory").textContent = t("pfHist");
+  document.getElementById("pfBtnAdv").textContent = t("addAdvBtn");
+  document.getElementById("lblNavHome").textContent = t("nHome");
+  document.getElementById("lblNavLab").textContent = t("nLab");
 
   renderHome();
-  renderHisab();
   renderLabourManage();
+  if (profileTargetId) openProfile(profileTargetId);
 }
 
 function goTab(name) {
-  ["home", "hisab", "labours", "settings"].forEach(k => {
-    const btn = document.getElementById("nav-" + k);
-    if (btn) btn.classList.toggle("active", k === name);
+  ["home", "labours", "settings"].forEach(k => {
+    const navBtn = document.getElementById("nav-" + k);
+    if (navBtn) navBtn.classList.toggle("active", k === name);
     const page = document.getElementById("view-" + k);
     if (page) {
       page.classList.remove("active");
@@ -215,37 +247,46 @@ function goTab(name) {
       }
     }
   });
-  if (name === "hisab") renderHisab();
   if (name === "labours") renderLabourManage();
 }
 
 async function onDateChange() {
   const d = document.getElementById("workDate").value;
   document.getElementById("plusDate").value = d;
-  document.getElementById("hisabMonth").value = d.slice(0, 7);
-  await refreshData();
+  await refreshAll();
 }
 
-async function refreshData() {
+async function refreshAll() {
   const d = document.getElementById("workDate").value;
-  const m = document.getElementById("hisabMonth").value || d.slice(0, 7);
+  const monthPrefix = d.slice(0, 7);
+
   const [lRes, aRes, mRes] = await Promise.all([
     apiGet("action=labours"),
-    apiGet("action=attendance&date=" + encodeURIComponent(d)),
-    apiGet("action=monthly&month=" + encodeURIComponent(m))
+    apiGet("action=attendance"),
+    apiGet("action=monthly&month=" + encodeURIComponent(monthPrefix))
   ]);
+
   if (lRes.status === "success") labours = lRes.data || [];
+  allAttendance = aRes.status === "success" ? (aRes.data || []) : [];
+
   attMap = {};
-  if (aRes.status === "success") {
-    (aRes.data || []).forEach(item => {
-      attMap[item.labour_id] = item.status || "P";
-    });
-  }
+  allAttendance.forEach(item => {
+    if (normDate(item.date) === d) {
+      attMap[String(item.labour_id)] = item.status || "P";
+    }
+  });
+
   if (mRes.status === "success") monthlyRows = mRes.data || [];
+
+  try {
+    const monRes = await apiGet("action=money");
+    if (monRes.status === "success") allMoney = monRes.data || [];
+  } catch (e) {
+    allMoney = [];
+  }
 
   populatePlusSelect();
   renderHome();
-  renderHisab();
   renderLabourManage();
 }
 
@@ -256,72 +297,96 @@ function populatePlusSelect() {
 }
 
 function renderHome() {
-  const container = document.getElementById("homeList");
-  if (!container) return;
+  const box = document.getElementById("homeList");
+  if (!box) return;
   const list = activeLabours();
-  container.innerHTML = list.map(l => {
-    const st = attMap[l.id] || "P";
-    const stLabel = st === "HD" ? t("hd") : st === "A" ? t("a") : t("p");
+
+  box.innerHTML = list.map(l => {
+    const st = attMap[String(l.id)] || "P";
+    const stText = st === "HD" ? t("hd") : st === "A" ? t("a") : t("p");
     const info = statsFor(l.id);
     const advTotal = Number(info.advance || 0) + Number(info.paid || 0);
     const net = Number(info.net_payable || 0);
     const isNeg = net < 0;
 
     return `
-      <div class="profile-row" data-lid="${l.id}">
-        <div class="profile-main" onclick="openProfile('${l.id}')">
-          <div class="avatar">${initials(l.name).toUpperCase()}</div>
-          <div class="profile-info">
+      <div class="profile-card" data-lid="${l.id}">
+        <div class="profile-tap" onclick="openProfile('${l.id}')">
+          <div class="round-avatar">${initials(l.name).toUpperCase()}</div>
+          <div class="profile-body">
             <div class="profile-name">${l.name}</div>
-            <div class="profile-figures">
-              <span class="chip-adv">${t("adv")}: ₹${advTotal.toLocaleString("en-IN")}</span>
-              <span class="chip-bal ${isNeg ? "neg" : ""}">${isNeg ? t("extra") : t("bal")}: ₹${Math.abs(net).toLocaleString("en-IN")}</span>
+            <div class="profile-badges">
+              <span class="badge-adv">${t("adv")}: ₹${advTotal.toLocaleString("en-IN")}</span>
+              <span class="badge-bal ${isNeg ? "neg" : ""}">${isNeg ? t("extra") : t("bal")}: ₹${Math.abs(net).toLocaleString("en-IN")}</span>
             </div>
           </div>
         </div>
-        <button type="button" class="att-trigger st-${st}" onclick="openAttModal('${l.id}')">${stLabel}</button>
+        <button type="button" class="right-action-btn st-${st}" onclick="openActionModal('${l.id}')">${stText} ▾</button>
       </div>
     `;
   }).join("");
 
-  attachLongPressHandlers();
+  attachLongPress();
 }
 
-function attachLongPressHandlers() {
-  document.querySelectorAll(".profile-row").forEach(row => {
+function attachLongPress() {
+  document.querySelectorAll(".profile-card").forEach(card => {
     let timer = null;
-    const lid = row.getAttribute("data-lid");
-    const startPress = () => {
+    const lid = card.getAttribute("data-lid");
+    const onDown = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        openLongPress(lid);
-      }, 480);
+      timer = setTimeout(() => openLongPress(lid), 480);
     };
-    const cancelPress = () => clearTimeout(timer);
+    const onUp = () => clearTimeout(timer);
 
-    row.addEventListener("touchstart", startPress, { passive: true });
-    row.addEventListener("touchend", cancelPress);
-    row.addEventListener("touchmove", cancelPress);
-    row.addEventListener("mousedown", startPress);
-    row.addEventListener("mouseup", cancelPress);
-    row.addEventListener("mouseleave", cancelPress);
+    card.addEventListener("touchstart", onDown, { passive: true });
+    card.addEventListener("touchend", onUp);
+    card.addEventListener("touchmove", onUp);
+    card.addEventListener("mousedown", onDown);
+    card.addEventListener("mouseup", onUp);
+    card.addEventListener("mouseleave", onUp);
   });
 }
 
 function openProfile(id) {
   const l = labours.find(x => String(x.id) === String(id));
   if (!l) return;
-  profileTargetId = id;
+  profileTargetId = String(id);
   const info = statsFor(id);
   const advTotal = Number(info.advance || 0) + Number(info.paid || 0);
   const net = Number(info.net_payable || 0);
 
+  const labAtt = allAttendance
+    .filter(a => String(a.labour_id) === String(id) && String(a.status || "").toUpperCase() !== "A")
+    .map(a => normDate(a.date))
+    .filter(Boolean)
+    .sort();
+
+  const startDate = labAtt.length ? labAtt[0] : "-";
+  const labMoney = allMoney
+    .filter(m => String(m.labour_id) === String(id))
+    .sort((a, b) => normDate(b.date).localeCompare(normDate(a.date)));
+
   document.getElementById("pfAvatar").textContent = initials(l.name).toUpperCase();
   document.getElementById("pfName").textContent = l.name;
   document.getElementById("pfMeta").textContent = `₹${Number(l.daily_rate || 0)} / day`;
+  document.getElementById("pfDays").textContent = `${info.effective_days || 0}`;
   document.getElementById("pfAdv").textContent = `₹${advTotal.toLocaleString("en-IN")}`;
   document.getElementById("pfBal").textContent = `₹${Math.abs(net).toLocaleString("en-IN")}`;
-  document.getElementById("pfDays").textContent = `${info.effective_days || 0}`;
+  document.getElementById("pfStartDate").textContent = startDate;
+
+  const histBox = document.getElementById("pfHistoryList");
+  if (!labMoney.length) {
+    histBox.innerHTML = `<div class="history-item"><span>${t("noHist")}</span></div>`;
+  } else {
+    histBox.innerHTML = labMoney.map(item => `
+      <div class="history-item">
+        <span>${normDate(item.date)} • ${item.type || "Advance"}</span>
+        <strong>₹${Number(item.amount || 0).toLocaleString("en-IN")}</strong>
+      </div>
+    `).join("");
+  }
+
   document.getElementById("profileModal").classList.add("open");
 }
 
@@ -336,32 +401,70 @@ function openAdvanceFromProfile() {
   openPlus("money", lid);
 }
 
-function openAttModal(id) {
-  attTargetId = id;
-  document.getElementById("attModal").classList.add("open");
+async function settleLabourById(lid) {
+  if (!lid) return;
+  const info = statsFor(lid);
+  const net = Number(info.net_payable || 0);
+  const workDate = document.getElementById("workDate").value;
+
+  if (net > 0) {
+    await apiPost({
+      action: "add_money",
+      labour_id: lid,
+      type: "Payment",
+      amount: net,
+      date: workDate,
+      note: "Settlement"
+    });
+  }
+  showToast(t("settledMsg"));
+  await refreshAll();
 }
 
-function closeAttModal() {
-  document.getElementById("attModal").classList.remove("open");
-  attTargetId = null;
+async function settleCurrentLabour() {
+  const lid = profileTargetId;
+  closeProfile();
+  await settleLabourById(lid);
+}
+
+function openActionModal(id) {
+  actionTargetId = String(id);
+  document.getElementById("actionModal").classList.add("open");
+}
+
+function closeActionModal() {
+  document.getElementById("actionModal").classList.remove("open");
+  actionTargetId = null;
 }
 
 async function pickAttendance(st) {
-  if (!attTargetId) return;
-  const lid = attTargetId;
-  closeAttModal();
+  if (!actionTargetId) return;
+  const lid = actionTargetId;
+  closeActionModal();
   attMap[lid] = st;
   renderHome();
   const d = document.getElementById("workDate").value;
   await apiPost({ action: "save_attendance", date: d, labour_id: lid, status: st, ot_hours: 0 });
   showToast(t("saved"));
-  await refreshData();
+  await refreshAll();
+}
+
+function openAdvanceFromAction() {
+  const lid = actionTargetId;
+  closeActionModal();
+  openPlus("money", lid);
+}
+
+async function settleFromAction() {
+  const lid = actionTargetId;
+  closeActionModal();
+  await settleLabourById(lid);
 }
 
 function openLongPress(id) {
   const l = labours.find(x => String(x.id) === String(id));
   if (!l) return;
-  lpTargetId = id;
+  lpTargetId = String(id);
   document.getElementById("lpName").textContent = l.name;
   document.getElementById("longPressModal").classList.add("open");
 }
@@ -376,7 +479,7 @@ function openEditFromLP() {
   closeLongPress();
   const l = labours.find(x => String(x.id) === String(id));
   if (!l) return;
-  editTargetId = id;
+  editTargetId = String(id);
   document.getElementById("editName").value = l.name;
   document.getElementById("editRate").value = l.daily_rate;
   document.getElementById("editModal").classList.add("open");
@@ -397,7 +500,7 @@ async function saveEdit() {
   });
   closeEdit();
   showToast(t("saved"));
-  await refreshData();
+  await refreshAll();
 }
 
 async function archiveFromLP() {
@@ -407,7 +510,7 @@ async function archiveFromLP() {
   const nextStatus = showArchived ? "Active" : "Archived";
   await apiPost({ action: "update_labour", id, status: nextStatus });
   showToast(t("saved"));
-  await refreshData();
+  await refreshAll();
 }
 
 function toggleArchView() {
@@ -422,46 +525,21 @@ function renderLabourManage() {
     const isArch = String(l.status || "Active").toLowerCase() === "archived";
     return showArchived ? isArch : !isArch;
   });
+
   box.innerHTML = list.map(l => `
-    <div class="profile-row" data-lid="${l.id}">
-      <div class="profile-main">
-        <div class="avatar">${initials(l.name).toUpperCase()}</div>
-        <div class="profile-info">
+    <div class="profile-card" data-lid="${l.id}">
+      <div class="profile-tap" onclick="openProfile('${l.id}')">
+        <div class="round-avatar">${initials(l.name).toUpperCase()}</div>
+        <div class="profile-body">
           <div class="profile-name">${l.name}</div>
           <div class="brand-sub">₹${Number(l.daily_rate || 0)} / day</div>
         </div>
       </div>
-      <button type="button" class="pill-btn" onclick="openLongPress('${l.id}')">•••</button>
+      <button type="button" class="right-action-btn" onclick="openLongPress('${l.id}')">•••</button>
     </div>
   `).join("");
-  attachLongPressHandlers();
-}
 
-function renderHisab() {
-  const box = document.getElementById("hisabList");
-  if (!box) return;
-  const list = activeLabours();
-  box.innerHTML = list.map(l => {
-    const info = statsFor(l.id);
-    const advTotal = Number(info.advance || 0) + Number(info.paid || 0);
-    const net = Number(info.net_payable || 0);
-    const isNeg = net < 0;
-    return `
-      <div class="profile-row">
-        <div class="profile-main" onclick="openProfile('${l.id}')">
-          <div class="avatar">${initials(l.name).toUpperCase()}</div>
-          <div class="profile-info">
-            <div class="profile-name">${l.name}</div>
-            <div class="profile-figures">
-              <span class="chip-adv">${t("days")}: ${info.effective_days || 0}</span>
-              <span class="chip-adv">${t("adv")}: ₹${advTotal.toLocaleString("en-IN")}</span>
-            </div>
-          </div>
-        </div>
-        <span class="chip-bal ${isNeg ? "neg" : ""}">${isNeg ? t("extra") : t("bal")}: ₹${Math.abs(net).toLocaleString("en-IN")}</span>
-      </div>
-    `;
-  }).join("");
+  attachLongPress();
 }
 
 function openPlus(mode = "money", preselectedId = null) {
@@ -494,7 +572,7 @@ async function submitMoney() {
   document.getElementById("plusAmt").value = "";
   closePlus();
   showToast(t("saved"));
-  await refreshData();
+  await refreshAll();
 }
 
 async function submitLabour() {
@@ -506,15 +584,18 @@ async function submitLabour() {
   document.getElementById("newLabName").value = "";
   closePlus();
   showToast(t("saved"));
-  await refreshData();
+  await refreshAll();
 }
 
-(function initApp() {
+(function boot() {
+  document.documentElement.setAttribute("data-theme", theme);
+  document.getElementById("themeSelect").value = theme;
+
   const now = new Date();
-  const isoDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  document.getElementById("workDate").value = isoDate;
-  document.getElementById("plusDate").value = isoDate;
-  document.getElementById("hisabMonth").value = isoDate.slice(0, 7);
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  document.getElementById("workDate").value = today;
+  document.getElementById("plusDate").value = today;
+
   applyTexts();
-  refreshData();
+  refreshAll();
 })();
