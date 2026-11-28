@@ -123,6 +123,7 @@ const t = k => I18N[lang][k] || k;
 
 function showToast(msg) {
   const el = document.getElementById("toast");
+  if (!el) return;
   el.textContent = msg;
   el.style.display = "block";
   clearTimeout(window.__toastTimer);
@@ -177,7 +178,8 @@ function changeTheme(nextTheme) {
   theme = nextTheme === "dark" ? "dark" : "light";
   localStorage.setItem("lh_theme", theme);
   document.documentElement.setAttribute("data-theme", theme);
-  document.getElementById("themeSelect").value = theme;
+  const sel = document.getElementById("themeSelect");
+  if (sel) sel.value = theme;
 }
 
 function changeLang(nextLang) {
@@ -185,49 +187,54 @@ function changeLang(nextLang) {
   applyTexts();
 }
 
+function setTextIfExists(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
 function applyTexts() {
-  document.getElementById("uiTitle").textContent = t("title");
-  document.getElementById("uiSub").textContent = t("sub");
-  document.getElementById("actModalTitle").textContent = t("chooseOption");
-  document.getElementById("pickP").textContent = t("p");
-  document.getElementById("pickHD").textContent = t("hd");
-  document.getElementById("pickA").textContent = t("a");
-  document.getElementById("pickAdv").textContent = t("addAdvBtn");
-  document.getElementById("pickSettle").textContent = t("settleBtn");
-  document.getElementById("pfBtnSettle").textContent = t("settleModalBtn");
-  document.getElementById("lblLabList").textContent = showArchived ? t("archList") : t("actList");
-  document.getElementById("btnArchToggle").textContent = showArchived ? t("viewAct") : t("viewArch");
-  document.getElementById("lblLongPressHint").textContent = t("lpHint");
-  document.getElementById("lpEditBtn").textContent = t("edit");
-  document.getElementById("lpArchBtn").textContent = showArchived ? t("unarch") : t("arch");
-  document.getElementById("lblEditName").textContent = t("editName");
-  document.getElementById("lblEditRate").textContent = t("editRate");
-  document.getElementById("btnSaveEdit").textContent = t("save");
-  document.getElementById("lblTheme").textContent = t("themeLbl");
-  document.getElementById("optLight").textContent = t("optLight");
-  document.getElementById("optDark").textContent = t("optDark");
-  document.getElementById("lblLang").textContent = t("langLbl");
-  document.getElementById("lblDevBio").textContent = t("devBio");
-  document.getElementById("segMoney").textContent = t("segMoney");
-  document.getElementById("segLab").textContent = t("segLab");
-  document.getElementById("lblPlusLab").textContent = t("plusLab");
-  document.getElementById("lblPlusType").textContent = t("plusType");
-  document.getElementById("optAdv").textContent = t("optAdv");
-  document.getElementById("optPay").textContent = t("optPay");
-  document.getElementById("lblPlusDate").textContent = t("plusDate");
-  document.getElementById("lblPlusAmt").textContent = t("plusAmt");
-  document.getElementById("btnSubmitMoney").textContent = t("save");
-  document.getElementById("lblNewName").textContent = t("newName");
-  document.getElementById("lblNewRate").textContent = t("newRate");
-  document.getElementById("btnSubmitLabour").textContent = t("addLabBtn");
-  document.getElementById("pfLblDays").textContent = t("pfDays");
-  document.getElementById("pfLblAdv").textContent = t("pfAdv");
-  document.getElementById("pfLblBal").textContent = t("pfBal");
-  document.getElementById("pfLblStart").textContent = t("pfStart");
-  document.getElementById("pfLblHistory").textContent = t("pfHist");
-  document.getElementById("pfBtnAdv").textContent = t("addAdvBtn");
-  document.getElementById("lblNavHome").textContent = t("nHome");
-  document.getElementById("lblNavLab").textContent = t("nLab");
+  setTextIfExists("uiTitle", t("title"));
+  setTextIfExists("uiSub", t("sub"));
+  setTextIfExists("actModalTitle", t("chooseOption"));
+  setTextIfExists("pickP", t("p"));
+  setTextIfExists("pickHD", t("hd"));
+  setTextIfExists("pickA", t("a"));
+  setTextIfExists("pickAdv", t("addAdvBtn"));
+  setTextIfExists("pickSettle", t("settleBtn"));
+  setTextIfExists("pfBtnSettle", t("settleModalBtn"));
+  setTextIfExists("lblLabList", showArchived ? t("archList") : t("actList"));
+  setTextIfExists("btnArchToggle", showArchived ? t("viewAct") : t("viewArch"));
+  setTextIfExists("lblLongPressHint", t("lpHint"));
+  setTextIfExists("lpEditBtn", t("edit"));
+  setTextIfExists("lpArchBtn", showArchived ? t("unarch") : t("arch"));
+  setTextIfExists("lblEditName", t("editName"));
+  setTextIfExists("lblEditRate", t("editRate"));
+  setTextIfExists("btnSaveEdit", t("save"));
+  setTextIfExists("lblTheme", t("themeLbl"));
+  setTextIfExists("optLight", t("optLight"));
+  setTextIfExists("optDark", t("optDark"));
+  setTextIfExists("lblLang", t("langLbl"));
+  setTextIfExists("lblDevBio", t("devBio"));
+  setTextIfExists("segMoney", t("segMoney"));
+  setTextIfExists("segLab", t("segLab"));
+  setTextIfExists("lblPlusLab", t("plusLab"));
+  setTextIfExists("lblPlusType", t("plusType"));
+  setTextIfExists("optAdv", t("optAdv"));
+  setTextIfExists("optPay", t("optPay"));
+  setTextIfExists("lblPlusDate", t("plusDate"));
+  setTextIfExists("lblPlusAmt", t("plusAmt"));
+  setTextIfExists("btnSubmitMoney", t("save"));
+  setTextIfExists("lblNewName", t("newName"));
+  setTextIfExists("lblNewRate", t("newRate"));
+  setTextIfExists("btnSubmitLabour", t("addLabBtn"));
+  setTextIfExists("pfLblDays", t("pfDays"));
+  setTextIfExists("pfLblAdv", t("pfAdv"));
+  setTextIfExists("pfLblBal", t("pfBal"));
+  setTextIfExists("pfLblStart", t("pfStart"));
+  setTextIfExists("pfLblHistory", t("pfHist"));
+  setTextIfExists("pfBtnAdv", t("addAdvBtn"));
+  setTextIfExists("lblNavHome", t("nHome"));
+  setTextIfExists("lblNavLab", t("nLab"));
 
   renderHome();
   renderLabourManage();
@@ -251,38 +258,45 @@ function goTab(name) {
 }
 
 async function onDateChange() {
-  const d = document.getElementById("workDate").value;
-  document.getElementById("plusDate").value = d;
+  const workEl = document.getElementById("workDate");
+  const d = workEl ? workEl.value : "";
+  const plusDateEl = document.getElementById("plusDate");
+  if (plusDateEl && d) plusDateEl.value = d;
   await refreshAll();
 }
 
 async function refreshAll() {
-  const d = document.getElementById("workDate").value;
+  const workEl = document.getElementById("workDate");
+  const d = workEl ? workEl.value : "";
   const monthPrefix = d.slice(0, 7);
 
-  const [lRes, aRes, mRes] = await Promise.all([
-    apiGet("action=labours"),
-    apiGet("action=attendance"),
-    apiGet("action=monthly&month=" + encodeURIComponent(monthPrefix))
-  ]);
-
-  if (lRes.status === "success") labours = lRes.data || [];
-  allAttendance = aRes.status === "success" ? (aRes.data || []) : [];
-
-  attMap = {};
-  allAttendance.forEach(item => {
-    if (normDate(item.date) === d) {
-      attMap[String(item.labour_id)] = item.status || "P";
-    }
-  });
-
-  if (mRes.status === "success") monthlyRows = mRes.data || [];
-
   try {
-    const monRes = await apiGet("action=money");
-    if (monRes.status === "success") allMoney = monRes.data || [];
-  } catch (e) {
-    allMoney = [];
+    const [lRes, aRes, mRes] = await Promise.all([
+      apiGet("action=labours"),
+      apiGet("action=attendance"),
+      apiGet("action=monthly&month=" + encodeURIComponent(monthPrefix))
+    ]);
+
+    if (lRes && lRes.status === "success") labours = lRes.data || [];
+    allAttendance = (aRes && aRes.status === "success") ? (aRes.data || []) : [];
+
+    attMap = {};
+    allAttendance.forEach(item => {
+      if (normDate(item.date) === d) {
+        attMap[String(item.labour_id)] = item.status || "P";
+      }
+    });
+
+    if (mRes && mRes.status === "success") monthlyRows = mRes.data || [];
+
+    try {
+      const monRes = await apiGet("action=money");
+      if (monRes && monRes.status === "success") allMoney = monRes.data || [];
+    } catch (e) {
+      allMoney = [];
+    }
+  } catch (err) {
+    // Keep existing UI interactive even if offline or request fails
   }
 
   populatePlusSelect();
@@ -292,7 +306,12 @@ async function refreshAll() {
 
 function populatePlusSelect() {
   const sel = document.getElementById("plusLabour");
+  if (!sel) return;
   const act = activeLabours();
+  if (!act.length) {
+    sel.innerHTML = `<option value="">--</option>`;
+    return;
+  }
   sel.innerHTML = act.map(l => `<option value="${l.id}">${l.name}</option>`).join("");
 }
 
@@ -367,31 +386,35 @@ function openProfile(id) {
     .filter(m => String(m.labour_id) === String(id))
     .sort((a, b) => normDate(b.date).localeCompare(normDate(a.date)));
 
-  document.getElementById("pfAvatar").textContent = initials(l.name).toUpperCase();
-  document.getElementById("pfName").textContent = l.name;
-  document.getElementById("pfMeta").textContent = `₹${Number(l.daily_rate || 0)} / day`;
-  document.getElementById("pfDays").textContent = `${info.effective_days || 0}`;
-  document.getElementById("pfAdv").textContent = `₹${advTotal.toLocaleString("en-IN")}`;
-  document.getElementById("pfBal").textContent = `₹${Math.abs(net).toLocaleString("en-IN")}`;
-  document.getElementById("pfStartDate").textContent = startDate;
+  setTextIfExists("pfAvatar", initials(l.name).toUpperCase());
+  setTextIfExists("pfName", l.name);
+  setTextIfExists("pfMeta", `₹${Number(l.daily_rate || 0)} / day`);
+  setTextIfExists("pfDays", `${info.effective_days || 0}`);
+  setTextIfExists("pfAdv", `₹${advTotal.toLocaleString("en-IN")}`);
+  setTextIfExists("pfBal", `₹${Math.abs(net).toLocaleString("en-IN")}`);
+  setTextIfExists("pfStartDate", startDate);
 
   const histBox = document.getElementById("pfHistoryList");
-  if (!labMoney.length) {
-    histBox.innerHTML = `<div class="history-item"><span>${t("noHist")}</span></div>`;
-  } else {
-    histBox.innerHTML = labMoney.map(item => `
-      <div class="history-item">
-        <span>${normDate(item.date)} • ${item.type || "Advance"}</span>
-        <strong>₹${Number(item.amount || 0).toLocaleString("en-IN")}</strong>
-      </div>
-    `).join("");
+  if (histBox) {
+    if (!labMoney.length) {
+      histBox.innerHTML = `<div class="history-item"><span>${t("noHist")}</span></div>`;
+    } else {
+      histBox.innerHTML = labMoney.map(item => `
+        <div class="history-item">
+          <span>${normDate(item.date)} • ${item.type || "Advance"}</span>
+          <strong>₹${Number(item.amount || 0).toLocaleString("en-IN")}</strong>
+        </div>
+      `).join("");
+    }
   }
 
-  document.getElementById("profileModal").classList.add("open");
+  const modal = document.getElementById("profileModal");
+  if (modal) modal.classList.add("open");
 }
 
 function closeProfile() {
-  document.getElementById("profileModal").classList.remove("open");
+  const modal = document.getElementById("profileModal");
+  if (modal) modal.classList.remove("open");
   profileTargetId = null;
 }
 
@@ -405,7 +428,8 @@ async function settleLabourById(lid) {
   if (!lid) return;
   const info = statsFor(lid);
   const net = Number(info.net_payable || 0);
-  const workDate = document.getElementById("workDate").value;
+  const workEl = document.getElementById("workDate");
+  const workDate = workEl ? workEl.value : "";
 
   if (net > 0) {
     await apiPost({
@@ -429,11 +453,13 @@ async function settleCurrentLabour() {
 
 function openActionModal(id) {
   actionTargetId = String(id);
-  document.getElementById("actionModal").classList.add("open");
+  const modal = document.getElementById("actionModal");
+  if (modal) modal.classList.add("open");
 }
 
 function closeActionModal() {
-  document.getElementById("actionModal").classList.remove("open");
+  const modal = document.getElementById("actionModal");
+  if (modal) modal.classList.remove("open");
   actionTargetId = null;
 }
 
@@ -443,7 +469,8 @@ async function pickAttendance(st) {
   closeActionModal();
   attMap[lid] = st;
   renderHome();
-  const d = document.getElementById("workDate").value;
+  const workEl = document.getElementById("workDate");
+  const d = workEl ? workEl.value : "";
   await apiPost({ action: "save_attendance", date: d, labour_id: lid, status: st, ot_hours: 0 });
   showToast(t("saved"));
   await refreshAll();
@@ -465,12 +492,14 @@ function openLongPress(id) {
   const l = labours.find(x => String(x.id) === String(id));
   if (!l) return;
   lpTargetId = String(id);
-  document.getElementById("lpName").textContent = l.name;
-  document.getElementById("longPressModal").classList.add("open");
+  setTextIfExists("lpName", l.name);
+  const modal = document.getElementById("longPressModal");
+  if (modal) modal.classList.add("open");
 }
 
 function closeLongPress() {
-  document.getElementById("longPressModal").classList.remove("open");
+  const modal = document.getElementById("longPressModal");
+  if (modal) modal.classList.remove("open");
   lpTargetId = null;
 }
 
@@ -480,23 +509,29 @@ function openEditFromLP() {
   const l = labours.find(x => String(x.id) === String(id));
   if (!l) return;
   editTargetId = String(id);
-  document.getElementById("editName").value = l.name;
-  document.getElementById("editRate").value = l.daily_rate;
-  document.getElementById("editModal").classList.add("open");
+  const nameEl = document.getElementById("editName");
+  const rateEl = document.getElementById("editRate");
+  if (nameEl) nameEl.value = l.name;
+  if (rateEl) rateEl.value = l.daily_rate;
+  const modal = document.getElementById("editModal");
+  if (modal) modal.classList.add("open");
 }
 
 function closeEdit() {
-  document.getElementById("editModal").classList.remove("open");
+  const modal = document.getElementById("editModal");
+  if (modal) modal.classList.remove("open");
   editTargetId = null;
 }
 
 async function saveEdit() {
   if (!editTargetId) return;
+  const nameEl = document.getElementById("editName");
+  const rateEl = document.getElementById("editRate");
   await apiPost({
     action: "update_labour",
     id: editTargetId,
-    name: document.getElementById("editName").value.trim(),
-    daily_rate: Number(document.getElementById("editRate").value || 0)
+    name: nameEl ? nameEl.value.trim() : "",
+    daily_rate: Number(rateEl ? rateEl.value : 0)
   });
   closeEdit();
   showToast(t("saved"));
@@ -544,58 +579,90 @@ function renderLabourManage() {
 
 function openPlus(mode = "money", preselectedId = null) {
   setPlusTab(mode);
-  if (preselectedId) {
-    document.getElementById("plusLabour").value = preselectedId;
+  const sel = document.getElementById("plusLabour");
+  if (preselectedId && sel) {
+    sel.value = preselectedId;
   }
-  document.getElementById("plusModal").classList.add("open");
+  const modal = document.getElementById("plusModal");
+  if (modal) modal.classList.add("open");
 }
 
 function closePlus() {
-  document.getElementById("plusModal").classList.remove("open");
+  const modal = document.getElementById("plusModal");
+  if (modal) modal.classList.remove("open");
 }
 
 function setPlusTab(mode) {
-  document.getElementById("segMoney").classList.toggle("active", mode === "money");
-  document.getElementById("segLab").classList.toggle("active", mode === "labour");
-  document.getElementById("panelMoney").classList.toggle("hidden", mode !== "money");
-  document.getElementById("panelLabour").classList.toggle("hidden", mode !== "labour");
+  const segM = document.getElementById("segMoney");
+  const segL = document.getElementById("segLabour");
+  const panM = document.getElementById("panelMoney");
+  const panL = document.getElementById("panelLabour");
+  if (segM) segM.classList.toggle("active", mode === "money");
+  if (segL) segL.classList.toggle("active", mode === "labour");
+  if (panM) panM.classList.toggle("hidden", mode !== "money");
+  if (panL) panL.classList.toggle("hidden", mode !== "labour");
 }
 
 async function submitMoney() {
-  const lid = document.getElementById("plusLabour").value;
-  const type = document.getElementById("plusType").value;
-  const date = document.getElementById("plusDate").value || document.getElementById("workDate").value;
-  const amount = Number(document.getElementById("plusAmt").value || 0);
+  const labEl = document.getElementById("plusLabour");
+  const typeEl = document.getElementById("plusType");
+  const dateEl = document.getElementById("plusDate");
+  const workEl = document.getElementById("workDate");
+  const amtEl = document.getElementById("plusAmt");
+
+  const lid = labEl ? labEl.value : "";
+  const type = typeEl ? typeEl.value : "Advance";
+  const date = (dateEl && dateEl.value) || (workEl ? workEl.value : "");
+  const amount = Number(amtEl ? amtEl.value : 0);
   if (!lid || amount <= 0) return;
 
   await apiPost({ action: "add_money", labour_id: lid, type, amount, date });
-  document.getElementById("plusAmt").value = "";
+  if (amtEl) amtEl.value = "";
   closePlus();
   showToast(t("saved"));
   await refreshAll();
 }
 
 async function submitLabour() {
-  const name = document.getElementById("newLabName").value.trim();
-  const daily_rate = Number(document.getElementById("newLabRate").value || 0);
+  const nameEl = document.getElementById("newLabName");
+  const rateEl = document.getElementById("newLabRate");
+  const name = nameEl ? nameEl.value.trim() : "";
+  const daily_rate = Number(rateEl ? rateEl.value : 500);
   if (!name) return;
 
   await apiPost({ action: "add_labour", name, daily_rate, ot_rate: 0, status: "Active" });
-  document.getElementById("newLabName").value = "";
+  if (nameEl) nameEl.value = "";
   closePlus();
   showToast(t("saved"));
   await refreshAll();
 }
 
+window.openPlusModal = openPlus;
+
+document.addEventListener("DOMContentLoaded", () => {
+  const plusBtn = document.getElementById("btnDockPlus");
+  if (plusBtn) {
+    plusBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openPlus("money");
+    });
+  }
+});
+
 (function boot() {
   document.documentElement.setAttribute("data-theme", theme);
-  document.getElementById("themeSelect").value = theme;
+  const themeSel = document.getElementById("themeSelect");
+  if (themeSel) themeSel.value = theme;
 
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  document.getElementById("workDate").value = today;
-  document.getElementById("plusDate").value = today;
+  const workEl = document.getElementById("workDate");
+  const plusDateEl = document.getElementById("plusDate");
+  if (workEl) workEl.value = today;
+  if (plusDateEl) plusDateEl.value = today;
 
+  populatePlusSelect();
   applyTexts();
   refreshAll();
 })();
