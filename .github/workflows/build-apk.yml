@@ -65,6 +65,12 @@ jobs:
           sdk.dir=/usr/local/lib/android/sdk
           EOF
 
+          cat << 'EOF' > tokir_app/gradle.properties
+          org.gradle.jvmargs=-Xmx2048m
+          android.useAndroidX=true
+          android.enableJetifier=true
+          EOF
+
           cat << 'EOF' > tokir_app/build.gradle
           buildscript {
               repositories {
