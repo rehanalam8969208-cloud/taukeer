@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Labour Hisab | लेबर हिसाब</title>
+  <style>
+    :root {
+      --bg-1: #070b14;
+      --bg-2: #0f172a;
+      --glass: rgba(255, 255, 255, 0.06);
+      --glass-strong: rgba(255, 255, 255, 0.10);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.16);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.16);
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #1e293b, var(--bg-1) 55%, #04070d);
+      color: var(--text);
+      padding: 16px 14px 90px;
+    }
+
+    .app {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 20px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .lang-btn {
+      background: var(--glass);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.2s ease;
+    }
+
+    .lang-btn:active {
+      transform: scale(0.97);
+    }
+
+    .nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .nav-btn {
+      background: var(--glass);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      backdrop-filter: blur(14px);
+      transition: 0.2s ease;
+    }
+
+    .nav-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--text);
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .labour-name {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .att-controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .choice-btn {
+      flex: 1;
+      min-width: 74px;
+      padding: 10px 8px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .choice-btn.p.active {
+      background: var(--green-bg);
+      border-color: var(--green);
+      color: #86efac;
+    }
+
+    .choice-btn.hd.active {
+      background: var(--amber-bg);
+      border-color: var(--amber);
+      color: #fcd34d;
+    }
+
+    .choice-btn.a.active {
+      background: var(--red-bg);
+      border-color: var(--red);
+      color: #fca5a5;
+    }
+
+    .ot-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    .ot-box input {
+      width: 58px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+    }
+
+    input, select {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      color: var(--text);
+      font-size: 15px;
+      margin-top: 6px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.99);
+    }
+
+    .save-mini {
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hisab-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .payable-box {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--green-bg);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .payable-box.negative {
+      background: var(--red-bg);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .payable-amt {
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 999;
+      display: none;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div>
+        <div class="title" id="t-app-title">लेबर हिसाब</div>
+        <div class="subtitle" id="t-app-sub">रोज़ हाज़िरी • ओवरटाइम • महीने का हिसाब</div>
+      </div>
+      <button class="lang-btn" id="langToggle" onclick="toggleLang()">English</button>
+    </div>
+
+    <div class="nav">
+      <button class="nav-btn active" id="tab-att" onclick="switchTab('att')">हाज़िरी</button>
+      <button class="nav-btn" id="tab-money" onclick="switchTab('money')">एडवांस/पैसे</button>
+      <button class="nav-btn" id="tab-hisab" onclick="switchTab('hisab')">महीना हिसाब</button>
+      <button class="nav-btn" id="tab-lab" onclick="switchTab('lab')">लेबर</button>
+    </div>
+
+    <!-- TAB 1: ATTENDANCE -->
+    <section id="sec-att">
+      <div class="card">
+        <label id="lbl-att-date" for="attDate">तारीख चुनें</label>
+        <input type="date" id="attDate" onchange="loadAttendance()" />
+      </div>
+      <div id="attList"></div>
+    </section>
+
+    <!-- TAB 2: ADVANCE / PAYMENT -->
+    <section id="sec-money" class="hidden">
+      <div class="card">
+        <label id="lbl-m-labour" for="mLabour">लेबर चुनें</label>
+        <select id="mLabour"></select>
+
+        <label id="lbl-m-type" for="mType">किस चीज़ का पैसा है?</label>
+        <select id="mType">
+          <option value="Advance" id="opt-adv">एडवांस दिया (Advance)</option>
+          <option value="Payment" id="opt-pay">महीने का हिसाब / पेमेंट दिया (Payment)</option>
+        </select>
+
+        <label id="lbl-m-amt" for="mAmount">रकम (₹)</label>
+        <input type="number" id="mAmount" placeholder="0" min="1" />
+
+        <label id="lbl-m-date" for="mDate">तारीख</label>
+        <input type="date" id="mDate" />
+
+        <label id="lbl-m-note" for="mNote">नोट (ऑप्शनल)</label>
+        <input type="text" id="mNote" placeholder="" />
+
+        <button class="primary-btn" id="btn-save-money" onclick="saveMoney()">हिसाब सेव करें</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: MONTHLY HISAB -->
+    <section id="sec-hisab" class="hidden">
+      <div class="card">
+        <label id="lbl-h-month" for="hisabMonth">महीना चुनें</label>
+        <input type="month" id="hisabMonth" onchange="loadMonthlyHisab()" />
+      </div>
+      <div id="hisabList"></div>
+    </section>
+
+    <!-- TAB 4: LABOURS -->
+    <section id="sec-lab" class="hidden">
+      <div class="card">
+        <label id="lbl-l-name" for="lName">लेबर का नाम</label>
+        <input type="text" id="lName" placeholder="" />
+
+        <label id="lbl-l-rate" for="lDailyRate">रोज़ की दिहाड़ी (₹)</label>
+        <input type="number" id="lDailyRate" placeholder="500" />
+
+        <label id="lbl-l-ot" for="lOtRate">ओवरटाइम रेट प्रति घंटा (₹)</label>
+        <input type="number" id="lOtRate" placeholder="60" />
+
+        <button class="primary-btn" id="btn-add-labour" onclick="addLabour()">नया लेबर जोड़ें</button>
+      </div>
+      <div id="labList"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxHtO7ydvfeEuV1QoV6xvgmiaxfO9U6IB6I8tt9eQ9UzJDq4pyY2ar2jRMase58zmK4/exec";
+
+    const I18N = {
+      hi: {
+        appTitle: "लेबर हिसाब",
+        appSub: "रोज़ हाज़िरी • ओवरटाइम • महीने का हिसाब",
+        langBtn: "English",
+        tabAtt: "हाज़िरी",
+        tabMoney: "एडवांस/पैसे",
+        tabHisab: "महीना हिसाब",
+        tabLab: "लेबर",
+        attDate: "तारीख चुनें",
+        pBtn: "पूरा दिन (P)",
+        hdBtn: "आधा दिन (HD)",
+        aBtn: "छुट्टी (A)",
+        otLbl: "OT घंटे",
+        saveRow: "सेव",
+        mLabour: "लेबर चुनें",
+        mType: "किस चीज़ का पैसा है?",
+        optAdv: "एडवांस दिया",
+        optPay: "महीने का हिसाब / पेमेंट दिया",
+        mAmt: "रकम (₹)",
+        mDate: "तारीख",
+        mNote: "नोट (ऑप्शनल)",
+        saveMoney: "हिसाब सेव करें",
+        hMonth: "महीना चुनें",
+        gross: "कुल मजदूरी",
+        adv: "दिया एडवांस",
+        paid: "दिया पेमेंट",
+        days: "काम के दिन",
+        otHrs: "ओवरटाइम घंटे",
+        toPay: "देने लायक बाकी",
+        extraAdv: "एडवांस ज़्यादा गया",
+        lName: "लेबर का नाम",
+        lRate: "रोज़ की दिहाड़ी (₹)",
+        lOt: "ओवरटाइम रेट प्रति घंटा (₹)",
+        addLabour: "नया लेबर जोड़ें",
+        saved: "सेव हो गया",
+        enterAmt: "सही रकम डालें",
+        enterName: "नाम डालें"
+      },
+      en: {
+        appTitle: "Labour Hisab",
+        appSub: "Daily Attendance • Overtime • Monthly Settlement",
+        langBtn: "हिंदी",
+        tabAtt: "Attendance",
+        tabMoney: "Advance/Pay",
+        tabHisab: "Monthly",
+        tabLab: "Labours",
+        attDate: "Select Date",
+        pBtn: "Present (P)",
+        hdBtn: "Half Day (HD)",
+        aBtn: "Absent (A)",
+        otLbl: "OT Hrs",
+        saveRow: "Save",
+        mLabour: "Select Labour",
+        mType: "Entry Type",
+        optAdv: "Advance Given",
+        optPay: "Monthly Payment / Settlement",
+        mAmt: "Amount (₹)",
+        mDate: "Date",
+        mNote: "Note (Optional)",
+        saveMoney: "Save Entry",
+        hMonth: "Select Month",
+        gross: "Gross Wages",
+        adv: "Advance",
+        paid: "Paid",
+        days: "Work Days",
+        otHrs: "OT Hours",
+        toPay: "Net Payable",
+        extraAdv: "Advance Extra",
+        lName: "Labour Name",
+        lRate: "Daily Rate (₹)",
+        lOt: "Overtime Rate / Hr (₹)",
+        addLabour: "Add Labour",
+        saved: "Saved",
+        enterAmt: "Enter valid amount",
+        enterName: "Enter name"
+      }
+    };
+
+    let lang = "hi";
+    let labours = [];
+    let attendanceMap = {};
+
+    function t(key) {
+      return I18N[lang][key] || key;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 2400);
+    }
+
+    function applyTexts() {
+      document.getElementById("t-app-title").textContent = t("appTitle");
+      document.getElementById("t-app-sub").textContent = t("appSub");
+      document.getElementById("langToggle").textContent = t("langBtn");
+      document.getElementById("tab-att").textContent = t("tabAtt");
+      document.getElementById("tab-money").textContent = t("tabMoney");
+      document.getElementById("tab-hisab").textContent = t("tabHisab");
+      document.getElementById("tab-lab").textContent = t("tabLab");
+
+      document.getElementById("lbl-att-date").textContent = t("attDate");
+      document.getElementById("lbl-m-labour").textContent = t("mLabour");
+      document.getElementById("lbl-m-type").textContent = t("mType");
+      document.getElementById("opt-adv").textContent = t("optAdv");
+      document.getElementById("opt-pay").textContent = t("optPay");
+      document.getElementById("lbl-m-amt").textContent = t("mAmt");
+      document.getElementById("lbl-m-date").textContent = t("mDate");
+      document.getElementById("lbl-m-note").textContent = t("mNote");
+      document.getElementById("btn-save-money").textContent = t("saveMoney");
+
+      document.getElementById("lbl-h-month").textContent = t("hMonth");
+      document.getElementById("lbl-l-name").textContent = t("lName");
+      document.getElementById("lbl-l-rate").textContent = t("lRate");
+      document.getElementById("lbl-l-ot").textContent = t("lOt");
+      document.getElementById("btn-add-labour").textContent = t("addLabour");
+
+      renderAttendance();
+      renderLabours();
+      if (!document.getElementById("sec-hisab").classList.contains("hidden")) {
+        loadMonthlyHisab();
+      }
+    }
+
+    function toggleLang() {
+      lang = lang === "hi" ? "en" : "hi";
+      applyTexts();
+    }
+
+    function switchTab(name) {
+      ["att", "money", "hisab", "lab"].forEach(k => {
+        document.getElementById("tab-" + k).classList.toggle("active", k === name);
+        document.getElementById("sec-" + k).classList.toggle("hidden", k !== name);
+      });
+      if (name === "hisab") loadMonthlyHisab();
+      if (name === "att") loadAttendance();
+      if (name === "lab") renderLabours();
+    }
+
+    async function apiGet(query) {
+      const res = await fetch(API_URL + "?" + query);
+      return res.json();
+    }
+
+    async function apiPost(bodyObj) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(bodyObj)
+      });
+      return res.json();
+    }
+
+    async function init() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      document.getElementById("attDate").value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById("mDate").value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById("hisabMonth").value = `${yyyy}-${mm}`;
+
+      const labRes = await apiGet("action=labours");
+      if (labRes.status === "success") {
+        labours = labRes.data || [];
+        populateLabourSelect();
+        renderLabours();
+      }
+      await loadAttendance();
+      applyTexts();
+    }
+
+    function populateLabourSelect() {
+      const sel = document.getElementById("mLabour");
+      sel.innerHTML = labours.map(l => `<option value="${l.id}">${l.name} (${l.id})</option>`).join("");
+    }
+
+    async function loadAttendance() {
+      const dateVal = document.getElementById("attDate").value;
+      const attRes = await apiGet("action=attendance&date=" + encodeURIComponent(dateVal));
+      attendanceMap = {};
+      if (attRes.status === "success") {
+        (attRes.data || []).forEach(r => {
+          attendanceMap[r.labour_id] = {
+            status: r.status || "P",
+            ot_hours: Number(r.ot_hours || 0)
+          };
+        });
+      }
+      renderAttendance();
+    }
+
+    function setRowStatus(lid, st) {
+      if (!attendanceMap[lid]) attendanceMap[lid] = { status: "P", ot_hours: 0 };
+      attendanceMap[lid].status = st;
+      renderAttendance();
+    }
+
+    async function saveRowAttendance(lid) {
+      const dateVal = document.getElementById("attDate").value;
+      const otInput = document.getElementById("ot-" + lid);
+      const otVal = Number(otInput ? otInput.value : 0);
+      const current = attendanceMap[lid] || { status: "P", ot_hours: 0 };
+      current.ot_hours = otVal;
+      attendanceMap[lid] = current;
+
+      const resp = await apiPost({
+        action: "save_attendance",
+        date: dateVal,
+        labour_id: lid,
+        status: current.status,
+        ot_hours: otVal
+      });
+      if (resp.status === "success") showToast(t("saved"));
+    }
+
+    function renderAttendance() {
+      const box = document.getElementById("attList");
+      if (!box) return;
+      box.innerHTML = labours.map(l => {
+        const cur = attendanceMap[l.id] || { status: "P", ot_hours: 0 };
+        return `
+          <div class="card">
+            <div class="row-between">
+              <div>
+                <div class="labour-name">${l.name}</div>
+                <div class="meta">₹${l.daily_rate} / day • OT ₹${l.ot_rate}/hr</div>
+              </div>
+              <button class="save-mini" onclick="saveRowAttendance('${l.id}')">${t("saveRow")}</button>
+            </div>
+            <div class="att-controls">
+              <button class="choice-btn p ${cur.status === "P" ? "active" : ""}" onclick="setRowStatus('${l.id}','P')">${t("pBtn")}</button>
+              <button class="choice-btn hd ${cur.status === "HD" ? "active" : ""}" onclick="setRowStatus('${l.id}','HD')">${t("hdBtn")}</button>
+              <button class="choice-btn a ${cur.status === "A" ? "active" : ""}" onclick="setRowStatus('${l.id}','A')">${t("aBtn")}</button>
+              <div class="ot-box">
+                <span>${t("otLbl")}:</span>
+                <input id="ot-${l.id}" type="number" step="0.5" min="0" value="${cur.ot_hours}" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function saveMoney() {
+      const lid = document.getElementById("mLabour").value;
+      const type = document.getElementById("mType").value;
+      const amount = Number(document.getElementById("mAmount").value);
+      const date = document.getElementById("mDate").value;
+      const note = document.getElementById("mNote").value;
+
+      if (!amount || amount <= 0) {
+        showToast(t("enterAmt"));
+        return;
+      }
+
+      const resp = await apiPost({
+        action: "add_money",
+        labour_id: lid,
+        type,
+        amount,
+        date,
+        note
+      });
+
+      if (resp.status === "success") {
+        document.getElementById("mAmount").value = "";
+        document.getElementById("mNote").value = "";
+        showToast(t("saved"));
+      }
+    }
+
+    async function loadMonthlyHisab() {
+      const monthVal = document.getElementById("hisabMonth").value;
+      const res = await apiGet("action=monthly&month=" + encodeURIComponent(monthVal));
+      const box = document.getElementById("hisabList");
+      if (!box || res.status !== "success") return;
+
+      const rows = res.data || [];
+      box.innerHTML = rows.map(r => {
+        const isNeg = Number(r.net_payable) < 0;
+        const absPay = Math.abs(Number(r.net_payable || 0));
+        return `
+          <div class="card">
+            <div class="row-between">
+              <div class="labour-name">${r.name}</div>
+              <div class="meta">${t("days")}: ${r.effective_days} | ${t("otHrs")}: ${r.ot_hours}</div>
+            </div>
+            <div class="hisab-grid">
+              <div class="stat-pill">
+                <div class="stat-lbl">${t("gross")}</div>
+                <div class="stat-val">₹${Number(r.gross_wages || 0).toLocaleString("en-IN")}</div>
+              </div>
+              <div class="stat-pill">
+                <div class="stat-lbl">${t("adv")} / ${t("paid")}</div>
+                <div class="stat-val">₹${Number(r.advance || 0).toLocaleString("en-IN")} / ₹${Number(r.paid || 0).toLocaleString("en-IN")}</div>
+              </div>
+            </div>
+            <div class="payable-box ${isNeg ? "negative" : ""}">
+              <div style="font-weight:700;font-size:14px;">${isNeg ? t("extraAdv") : t("toPay")}</div>
+              <div class="payable-amt">₹${absPay.toLocaleString("en-IN")}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function addLabour() {
+      const name = document.getElementById("lName").value.trim();
+      const daily_rate = Number(document.getElementById("lDailyRate").value || 0);
+      const ot_rate = Number(document.getElementById("lOtRate").value || 0);
+      if (!name) {
+        showToast(t("enterName"));
+        return;
+      }
+      const resp = await apiPost({
+        action: "add_labour",
+        name,
+        daily_rate,
+        ot_rate,
+        status: "Active"
+      });
+      if (resp.status === "success") {
+        document.getElementById("lName").value = "";
+        showToast(t("saved"));
+        const labRes = await apiGet("action=labours");
+        if (labRes.status === "success") {
+          labours = labRes.data || [];
+          populateLabourSelect();
+          renderLabours();
+        }
+      }
+    }
+
+    function renderLabours() {
+      const box = document.getElementById("labList");
+      if (!box) return;
+      box.innerHTML = labours.map(l => `
+        <div class="card row-between">
+          <div>
+            <div class="labour-name">${l.name}</div>
+            <div class="meta">ID: ${l.id} • ₹${l.daily_rate}/day • OT ₹${l.ot_rate}/hr</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    init();
+  </script>
+</body>
+</html>
