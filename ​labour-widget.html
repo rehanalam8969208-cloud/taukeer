@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Labour Hisab Widget</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --glass: rgba(255, 255, 255, 0.065);
+      --glass-2: rgba(255, 255, 255, 0.11);
+      --line: rgba(255, 255, 255, 0.14);
+      --txt: #f8fafc;
+      --mut: #94a3b8;
+      --acc: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --spring: cubic-bezier(0.22, 1.15, 0.36, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at 50% -10%, #172554, var(--bg) 60%);
+      color: var(--txt);
+      min-height: 100vh;
+      padding: 12px 12px 92px;
+      overflow-x: hidden;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; }
+
+    .top-strip {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--glass-2); border: 1px solid var(--line);
+      backdrop-filter: blur(18px); border-radius: 18px;
+      padding: 10px 14px; margin-bottom: 10px;
+    }
+    .brand { font-size: 16px; font-weight: 800; letter-spacing: 0.2px; }
+    .sub-pill { font-size: 11px; color: var(--mut); }
+    .icon-btn {
+      background: var(--glass); border: 1px solid var(--line); color: var(--txt);
+      border-radius: 12px; padding: 7px 11px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: transform 0.28s var(--spring), background 0.2s;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .view {
+      animation: a17Enter 0.34s var(--spring) both;
+    }
+    @keyframes a17Enter {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .hidden { display: none !important; }
+
+    /* Compact Home Row */
+    .l-row {
+      background: var(--glass); border: 1px solid var(--line);
+      backdrop-filter: blur(14px); border-radius: 16px;
+      padding: 9px 11px; margin-bottom: 8px;
+      transition: transform 0.26s var(--spring), border-color 0.2s;
+    }
+    .l-row:active { transform: scale(0.985); }
+    .l-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .l-name { font-size: 14px; font-weight: 700; }
+    .l-money { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .adv-tag { color: var(--warn); font-weight: 700; }
+    .bal-tag {
+      background: rgba(34, 197, 94, 0.16); color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 12px;
+    }
+    .bal-tag.neg {
+      background: rgba(239, 68, 68, 0.16); color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .l-att-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr) auto;
+      gap: 5px; margin-top: 7px; align-items: center;
+    }
+    .st-btn {
+      padding: 5px 4px; border-radius: 10px; border: 1px solid var(--line);
+      background: rgba(255,255,255,0.03); color: var(--mut);
+      font-size: 11px; font-weight: 700; cursor: pointer;
+      transition: all 0.22s var(--spring);
+    }
+    .st-btn.on-p { background: rgba(34,197,94,0.2); border-color: var(--ok); color: #86efac; }
+    .st-btn.on-hd { background: rgba(245,158,11,0.2); border-color: var(--warn); color: #fcd34d; }
+    .st-btn.on-a { background: rgba(239,68,68,0.2); border-color: var(--bad); color: #fca5a5; }
+    .mini-act {
+      background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35);
+      color: var(--txt); border-radius: 10px; padding: 5px 8px; font-size: 11px;
+      font-weight: 700; cursor: pointer;
+    }
+
+    .card {
+      background: var(--glass); border: 1px solid var(--line);
+      backdrop-filter: blur(16px); border-radius: 18px; padding: 13px; margin-bottom: 10px;
+    }
+    label { display: block; font-size: 12px; color: var(--mut); margin-bottom: 4px; font-weight: 600; }
+    input, select {
+      width: 100%; background: rgba(10,15,28,0.8); border: 1px solid var(--line);
+      color: var(--txt); border-radius: 12px; padding: 10px 12px; font-size: 14px;
+      margin-bottom: 10px; outline: none;
+    }
+    .btn-main {
+      width: 100%; padding: 11px 14px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      transition: transform 0.25s var(--spring);
+    }
+    .btn-main:active { transform: scale(0.97); }
+    .btn-ghost {
+      padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--glass); color: var(--txt); font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Bottom Dock + Center Plus */
+    .dock {
+      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 20px); max-width: 540px;
+      display: grid; grid-template-columns: 1fr 1fr auto 1fr 1fr;
+      align-items: center; gap: 4px;
+      background: rgba(15, 23, 42, 0.84); border: 1px solid var(--line);
+      backdrop-filter: blur(22px); border-radius: 24px; padding: 6px 8px;
+      z-index: 50;
+    }
+    .d-btn {
+      background: transparent; border: none; color: var(--mut);
+      padding: 8px 2px; border-radius: 16px; font-size: 11px; font-weight: 700;
+      cursor: pointer; transition: all 0.25s var(--spring);
+    }
+    .d-btn.active { color: var(--txt); background: rgba(255,255,255,0.1); transform: translateY(-1px); }
+    .plus-fab {
+      width: 46px; height: 46px; border-radius: 999px; border: none;
+      background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff;
+      font-size: 24px; font-weight: 800; line-height: 1; cursor: pointer;
+      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.45);
+      transition: transform 0.3s var(--spring);
+    }
+    .plus-fab:active { transform: scale(0.88); }
+
+    /* Quick Sheet Modal */
+    .sheet-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(6px); display: flex; align-items: flex-end;
+      justify-content: center; z-index: 80;
+    }
+    .sheet-panel {
+      width: 100%; max-width: 560px; background: #0d1526;
+      border: 1px solid var(--line); border-radius: 24px 24px 0 0;
+      padding: 16px; animation: a17Enter 0.32s var(--spring) both;
+    }
+    .toast {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; border: 1px solid var(--acc); color: var(--txt);
+      padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      z-index: 120; display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+  <div class="wrap">
+    <div class="top-strip">
+      <div>
+        <div class="brand" id="uiTitle">लेबर हिसाब</div>
+        <div class="sub-pill" id="uiDateLabel">आज का हिसाब</div>
+      </div>
+      <input type="date" id="workDate" style="width:auto;margin:0;padding:6px 8px;font-size:12px;" onchange="refreshAll()" />
+    </div>
+
+    <!-- HOME VIEW: Compact rows with Advance & Balance highlighted + P/HD/A strip -->
+    <section id="view-home" class="view">
+      <div id="homeRows"></div>
+    </section>
+
+    <!-- HISAB VIEW -->
+    <section id="view-hisab" class="view hidden">
+      <div class="card">
+        <label id="lblMonth">महीना</label>
+        <input type="month" id="hisabMonth" onchange="renderHisab()" />
+      </div>
+      <div id="hisabCards"></div>
+    </section>
+
+    <!-- LABOURS & ARCHIVE VIEW -->
+    <section id="view-labours" class="view hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong id="lblActiveList">एक्टिव लेबर</strong>
+          <button class="btn-ghost" id="btnToggleArch" onclick="toggleArchiveView()">Archive देखें</button>
+        </div>
+        <div id="labourManageList"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="view-settings" class="view hidden">
+      <div class="card">
+        <label id="lblLang">भाषा / Language</label>
+        <select id="langSelect" onchange="changeLang(this.value)">
+          <option value="hi">हिंदी</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <div class="card">
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px;" id="lblDev">डेवलपर जानकारी</div>
+        <div style="font-size:13px;color:var(--txt);">Md rehan alam</div>
+        <div style="font-size:12px;color:var(--mut);margin-top:2px;">rehanalam8969208@gmail.com</div>
+        <div style="font-size:12px;color:var(--mut);margin-top:2px;">8271162035</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- PLUS QUICK ACTION SHEET -->
+  <div class="sheet-bg hidden" id="plusSheet" onclick="if(event.target===this)closePlus()">
+    <div class="sheet-panel">
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button class="btn-ghost" id="qTabAdv" onclick="setPlusMode('adv')">एडवांस / पेमेंट</button>
+        <button class="btn-ghost" id="qTabAdd" onclick="setPlusMode('add')">नया लेबर</button>
+      </div>
+
+      <div id="formAdv">
+        <label id="qLblLab">लेबर</label>
+        <select id="qLabour"></select>
+        <label id="qLblType">टाइप</label>
+        <select id="qType">
+          <option value="Advance" id="qOptAdv">एडवांस दिया</option>
+          <option value="Payment" id="qOptPay">पेमेंट / हिसाब दिया</option>
+        </select>
+        <label id="qLblAmt">रकम (₹)</label>
+        <input type="number" id="qAmount" placeholder="0" />
+        <button class="btn-main" id="qBtnSaveMoney" onclick="submitMoney()">सेव करें</button>
+      </div>
+
+      <div id="formAdd" class="hidden">
+        <label id="qLblName">नाम</label>
+        <input type="text" id="qName" />
+        <label id="qLblRate">रोज़ की दिहाड़ी (₹)</label>
+        <input type="number" id="qRate" value="500" />
+        <button class="btn-main" id="qBtnSaveLab" onclick="submitLabour()">लेबर जोड़ें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT LABOUR MODAL -->
+  <div class="sheet-bg hidden" id="editSheet" onclick="if(event.target===this)closeEdit()">
+    <div class="sheet-panel">
+      <label id="eLblName">नाम बदलें</label>
+      <input type="text" id="eName" />
+      <label id="eLblRate">रोज़ का रेट (₹)</label>
+      <input type="number" id="eRate" />
+      <button class="btn-main" id="eBtnSave" onclick="saveEditLabour()">अपडेट करें</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION WITH CENTER + -->
+  <nav class="dock">
+    <button class="d-btn active" id="nav-home" onclick="goTab('home')">होम</button>
+    <button class="d-btn" id="nav-hisab" onclick="goTab('hisab')">हिसाब</button>
+    <button class="plus-fab" onclick="openPlus()">+</button>
+    <button class="d-btn" id="nav-labours" onclick="goTab('labours')">लेबर</button>
+    <button class="d-btn" id="nav-settings" onclick="goTab('settings')">सेटिंग</button>
+  </nav>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxHtO7ydvfeEuV1QoV6xvgmiaxfO9U6IB6I8tt9eQ9UzJDq4pyY2ar2jRMase58zmK4/exec";
+
+    const TXT = {
+      hi: {
+        title: "लेबर हिसाब",
+        dateLbl: "तारीख",
+        advShort: "एडवांस",
+        balShort: "बाकी",
+        extraShort: "ज़्यादा",
+        p: "प्रेजेंट",
+        hd: "हाफ डे",
+        a: "एब्सेंट",
+        edit: "एडिट",
+        arch: "आर्काइव",
+        unarch: "वापस लाएं",
+        showArch: "Archive देखें",
+        showAct: "Active देखें",
+        activeList: "एक्टिव लेबर",
+        archList: "आर्काइव लेबर",
+        month: "महीना",
+        gross: "कुल मजदूरी",
+        days: "दिन",
+        lang: "भाषा / Language",
+        dev: "डेवलपर जानकारी",
+        qAdv: "एडवांस / पेमेंट",
+        qAdd: "नया लेबर",
+        qLab: "लेबर",
+        qType: "टाइप",
+        optAdv: "एडवांस दिया",
+        optPay: "पेमेंट / हिसाब दिया",
+        qAmt: "रकम (₹)",
+        save: "सेव करें",
+        qName: "नाम",
+        qRate: "रोज़ की दिहाड़ी (₹)",
+        addLab: "लेबर जोड़ें",
+        eName: "नाम बदलें",
+        eRate: "रोज़ का रेट (₹)",
+        update: "अपडेट करें",
+        nHome: "होम",
+        nHisab: "हिसाब",
+        nLab: "लेबर",
+        nSet: "सेटिंग",
+        saved: "सेव हो गया"
+      },
+      en: {
+        title: "Labour Hisab",
+        dateLbl: "Date",
+        advShort: "Adv",
+        balShort: "Bal",
+        extraShort: "Extra",
+        p: "Present",
+        hd: "Half",
+        a: "Absent",
+        edit: "Edit",
+        arch: "Archive",
+        unarch: "Restore",
+        showArch: "View Archive",
+        showAct: "View Active",
+        activeList: "Active Labours",
+        archList: "Archived Labours",
+        month: "Month",
+        gross: "Wages",
+        days: "Days",
+        lang: "Language / भाषा",
+        dev: "Developer Info",
+        qAdv: "Advance / Pay",
+        qAdd: "New Labour",
+        qLab: "Labour",
+        qType: "Type",
+        optAdv: "Advance Given",
+        optPay: "Payment Settled",
+        qAmt: "Amount (₹)",
+        save: "Save",
+        qName: "Name",
+        qRate: "Daily Rate (₹)",
+        addLab: "Add Labour",
+        eName: "Edit Name",
+        eRate: "Daily Rate (₹)",
+        update: "Update",
+        nHome: "Home",
+        nHisab: "Hisab",
+        nLab: "Labours",
+        nSet: "Settings",
+        saved: "Saved"
+      }
+    };
+
+    let lang = "hi";
+    let showArchived = false;
+    let labours = [];
+    let attMap = {};
+    let monthlyData = [];
+    let editingId = null;
+
+    const t = k => TXT[lang][k] || k;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window.__tt);
+      window.__tt = setTimeout(() => el.style.display = "none", 2000);
+    }
+
+    async function getApi(q) {
+      const r = await fetch(API_URL + "?" + q);
+      return r.json();
+    }
+
+    async function postApi(obj) {
+      const r = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(obj)
+      });
+      return r.json();
+    }
+
+    function changeLang(v) {
+      lang = v;
+      applyLang();
+    }
+
+    function applyLang() {
+      document.getElementById("uiTitle").textContent = t("title");
+      document.getElementById("uiDateLabel").textContent = t("dateLbl");
+      document.getElementById("lblMonth").textContent = t("month");
+      document.getElementById("lblActiveList").textContent = showArchived ? t("archList") : t("activeList");
+      document.getElementById("btnToggleArch").textContent = showArchived ? t("showAct") : t("showArch");
+      document.getElementById("lblLang").textContent = t("lang");
+      document.getElementById("lblDev").textContent = t("dev");
+      document.getElementById("qTabAdv").textContent = t("qAdv");
+      document.getElementById("qTabAdd").textContent = t("qAdd");
+      document.getElementById("qLblLab").textContent = t("qLab");
+      document.getElementById("qLblType").textContent = t("qType");
+      document.getElementById("qOptAdv").textContent = t("optAdv");
+      document.getElementById("qOptPay").textContent = t("optPay");
+      document.getElementById("qLblAmt").textContent = t("qAmt");
+      document.getElementById("qBtnSaveMoney").textContent = t("save");
+      document.getElementById("qLblName").textContent = t("qName");
+      document.getElementById("qLblRate").textContent = t("qRate");
+      document.getElementById("qBtnSaveLab").textContent = t("addLab");
+      document.getElementById("eLblName").textContent = t("eName");
+      document.getElementById("eLblRate").textContent = t("eRate");
+      document.getElementById("eBtnSave").textContent = t("update");
+      document.getElementById("nav-home").textContent = t("nHome");
+      document.getElementById("nav-hisab").textContent = t("nHisab");
+      document.getElementById("nav-labours").textContent = t("nLab");
+      document.getElementById("nav-settings").textContent = t("nSet");
+
+      renderHome();
+      renderHisab();
+      renderLabourManage();
+    }
+
+    function goTab(name) {
+      ["home", "hisab", "labours", "settings"].forEach(k => {
+        document.getElementById("nav-" + k).classList.toggle("active", k === name);
+        const sec = document.getElementById("view-" + k);
+        sec.classList.toggle("hidden", k !== name);
+        if (k === name) {
+          sec.style.animation = "none";
+          void sec.offsetWidth;
+          sec.style.animation = "a17Enter 0.34s var(--spring) both";
+        }
+      });
+      if (name === "hisab") renderHisab();
+      if (name === "labours") renderLabourManage();
+    }
+
+    async function refreshAll() {
+      const d = document.getElementById("workDate").value;
+      const m = d.slice(0, 7);
+      document.getElementById("hisabMonth").value = m;
+
+      const [lRes, aRes, mRes] = await Promise.all([
+        getApi("action=labours"),
+        getApi("action=attendance&date=" + encodeURIComponent(d)),
+        getApi("action=monthly&month=" + encodeURIComponent(m))
+      ]);
+
+      if (lRes.status === "success") labours = lRes.data || [];
+      attMap = {};
+      if (aRes.status === "success") {
+        (aRes.data || []).forEach(x => { attMap[x.labour_id] = x.status || "P"; });
+      }
+      if (mRes.status === "success") monthlyData = mRes.data || [];
+
+      populateSelect();
+      renderHome();
+      renderHisab();
+      renderLabourManage();
+    }
+
+    function activeLabours() {
+      return labours.filter(l => String(l.status || "Active").toLowerCase() !== "archived");
+    }
+
+    function populateSelect() {
+      const act = activeLabours();
+      document.getElementById("qLabour").innerHTML =
+        act.map(l => `<option value="${l.id}">${l.name}</option>`).join("");
+    }
+
+    function getStatsFor(id) {
+      return monthlyData.find(x => String(x.id) === String(id)) || {
+        advance: 0, paid: 0, gross_wages: 0, net_payable: 0, effective_days: 0
+      };
+    }
+
+    async function setAtt(lid, st) {
+      attMap[lid] = st;
+      renderHome();
+      const d = document.getElementById("workDate").value;
+      await postApi({ action: "save_attendance", date: d, labour_id: lid, status: st, ot_hours: 0 });
+      toast(t("saved"));
+      const m = d.slice(0, 7);
+      const mRes = await getApi("action=monthly&month=" + encodeURIComponent(m));
+      if (mRes.status === "success") { monthlyData = mRes.data || []; renderHome(); }
+    }
+
+    function renderHome() {
+      const box = document.getElementById("homeRows");
+      if (!box) return;
+      const list = activeLabours();
+      box.innerHTML = list.map(l => {
+        const st = attMap[l.id] || "P";
+        const info = getStatsFor(l.id);
+        const advGiven = Number(info.advance || 0) + Number(info.paid || 0);
+        const net = Number(info.net_payable || 0);
+        const isNeg = net < 0;
+        return `
+          <div class="l-row">
+            <div class="l-top">
+              <div class="l-name">${l.name}</div>
+              <div class="l-money">
+                <span class="adv-tag">${t("advShort")}: ₹${advGiven.toLocaleString("en-IN")}</span>
+                <span class="bal-tag ${isNeg ? "neg" : ""}">${isNeg ? t("extraShort") : t("balShort")}: ₹${Math.abs(net).toLocaleString("en-IN")}</span>
+              </div>
+            </div>
+            <div class="l-att-strip">
+              <button class="st-btn ${st === "P" ? "on-p" : ""}" onclick="setAtt('${l.id}','P')">${t("p")}</button>
+              <button class="st-btn ${st === "HD" ? "on-hd" : ""}" onclick="setAtt('${l.id}','HD')">${t("hd")}</button>
+              <button class="st-btn ${st === "A" ? "on-a" : ""}" onclick="setAtt('${l.id}','A')">${t("a")}</button>
+              <button class="mini-act" onclick="quickAdvFor('${l.id}')">+₹</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderHisab() {
+      const box = document.getElementById("hisabCards");
+      if (!box) return;
+      const list = activeLabours();
+      box.innerHTML = list.map(l => {
+        const info = getStatsFor(l.id);
+        const net = Number(info.net_payable || 0);
+        const isNeg = net < 0;
+        return `
+          <div class="l-row">
+            <div class="l-top">
+              <div class="l-name">${l.name}</div>
+              <span class="bal-tag ${isNeg ? "neg" : ""}">${isNeg ? t("extraShort") : t("balShort")}: ₹${Math.abs(net).toLocaleString("en-IN")}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:6px;">
+              <span>${t("days")}: ${info.effective_days || 0}</span>
+              <span>${t("gross")}: ₹${Number(info.gross_wages || 0).toLocaleString("en-IN")}</span>
+              <span>${t("advShort")}: ₹${(Number(info.advance || 0) + Number(info.paid || 0)).toLocaleString("en-IN")}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleArchiveView() {
+      showArchived = !showArchived;
+      applyLang();
+    }
+
+    function renderLabourManage() {
+      const box = document.getElementById("labourManageList");
+      if (!box) return;
+      const list = labours.filter(l => {
+        const isArch = String(l.status || "Active").toLowerCase() === "archived";
+        return showArchived ? isArch : !isArch;
+      });
+      box.innerHTML = list.map(l => `
+        <div class="l-row" style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div class="l-name">${l.name}</div>
+            <div style="font-size:11px;color:var(--mut);">₹${l.daily_rate}/day</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-ghost" onclick="openEdit('${l.id}')">${t("edit")}</button>
+            <button class="btn-ghost" onclick="toggleArchive('${l.id}', ${!showArchived})">${showArchived ? t("unarch") : t("arch")}</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openPlus() {
+      document.getElementById("plusSheet").classList.remove("hidden");
+    }
+    function closePlus() {
+      document.getElementById("plusSheet").classList.add("hidden");
+    }
+    function quickAdvFor(lid) {
+      setPlusMode("adv");
+      document.getElementById("qLabour").value = lid;
+      openPlus();
+    }
+    function setPlusMode(mode) {
+      document.getElementById("formAdv").classList.toggle("hidden", mode !== "adv");
+      document.getElementById("formAdd").classList.toggle("hidden", mode !== "add");
+    }
+
+    async function submitMoney() {
+      const lid = document.getElementById("qLabour").value;
+      const type = document.getElementById("qType").value;
+      const amt = Number(document.getElementById("qAmount").value || 0);
+      const d = document.getElementById("workDate").value;
+      if (!amt || amt <= 0) return;
+      await postApi({ action: "add_money", labour_id: lid, type, amount: amt, date: d });
+      document.getElementById("qAmount").value = "";
+      closePlus();
+      toast(t("saved"));
+      refreshAll();
+    }
+
+    async function submitLabour() {
+      const name = document.getElementById("qName").value.trim();
+      const rate = Number(document.getElementById("qRate").value || 0);
+      if (!name) return;
+      await postApi({ action: "add_labour", name, daily_rate: rate, ot_rate: 0, status: "Active" });
+      document.getElementById("qName").value = "";
+      closePlus();
+      toast(t("saved"));
+      refreshAll();
+    }
+
+    function openEdit(id) {
+      const l = labours.find(x => String(x.id) === String(id));
+      if (!l) return;
+      editingId = id;
+      document.getElementById("eName").value = l.name;
+      document.getElementById("eRate").value = l.daily_rate;
+      document.getElementById("editSheet").classList.remove("hidden");
+    }
+    function closeEdit() {
+      document.getElementById("editSheet").classList.add("hidden");
+      editingId = null;
+    }
+    async function saveEditLabour() {
+      if (!editingId) return;
+      await postApi({
+        action: "update_labour",
+        id: editingId,
+        name: document.getElementById("eName").value.trim(),
+        daily_rate: Number(document.getElementById("eRate").value || 0)
+      });
+      closeEdit();
+      toast(t("saved"));
+      refreshAll();
+    }
+    async function toggleArchive(id, archiveFlag) {
+      await postApi({
+        action: "update_labour",
+        id,
+        status: archiveFlag ? "Archived" : "Active"
+      });
+      toast(t("saved"));
+      refreshAll();
+    }
+
+    (function boot() {
+      const now = new Date();
+      const d = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+      document.getElementById("workDate").value = d;
+      applyLang();
+      refreshAll();
+    })();
+  </script>
+</body>
+</html>
