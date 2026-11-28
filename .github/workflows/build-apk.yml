@@ -18,15 +18,16 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          cache: false
-
-      - name: Install Android Platform & Build Tools
+      - name: Setup Android SDK via Command Line
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
+          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/16.0/bin:$ANDROID_HOME/platform-tools:$PATH" >> $GITHUB_ENV
+          mkdir -p "$ANDROID_HOME"
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
+          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Prepare Android WebView Project (Tokir)
         run: |
@@ -37,6 +38,10 @@ jobs:
           cat << 'EOF' > tokir_app/settings.gradle
           rootProject.name = "Tokir"
           include ':app'
+          EOF
+
+          cat << 'EOF' > tokir_app/local.properties
+          sdk.dir=/usr/local/lib/android/sdk
           EOF
 
           cat << 'EOF' > tokir_app/build.gradle
