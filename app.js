@@ -1,125 +1,10 @@
-const API_URL = "https://script.google.com/macros/s/AKfycbxHtO7ydvfeEuV1QoV6xvgmiaxfO9U6IB6I8tt9eQ9UzJDq4pyY2ar2jRMase58zmK4/exec";
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyROpduTAIVtYiju_429vsdeNUjaRorfNw0TiGuP7FPv9h1IAuBXn5F5IXzlVxY2OVp3A/exec";
 
-const I18N = {
-  hi: {
-    title: "लेबर हिसाब",
-    sub: "रोज़ हाज़िरी और मासिक हिसाब",
-    adv: "एडवांस",
-    bal: "बाकी",
-    extra: "ज़्यादा",
-    p: "प्रेजेंट",
-    hd: "हाफ डे",
-    a: "एब्सेंट",
-    chooseOption: "विकल्प चुनें",
-    addAdvBtn: "एडवांस जोड़ें",
-    settleBtn: "हिसाब पूरा / नया चक्र",
-    settleModalBtn: "महीना हिसाब / नया चक्र",
-    actList: "एक्टिव लेबर",
-    archList: "आर्काइव लेबर",
-    viewArch: "Archive देखें",
-    viewAct: "Active देखें",
-    lpHint: "किसी प्रोफ़ाइल पर देर तक दबाएं (Long Press) तो Edit और Archive दिखेगा",
-    edit: "एडिट करें",
-    arch: "आर्काइव करें",
-    unarch: "वापस लाएं",
-    editName: "नाम",
-    editRate: "रोज़ का रेट (₹)",
-    save: "सेव करें",
-    themeLbl: "थीम / Theme",
-    optLight: "Light (लाइट)",
-    optDark: "Dark (डार्क)",
-    langLbl: "भाषा / Language",
-    devBio: "भरोसेमंद और आसान डिजिटल हिसाब सिस्टम तैयार करने वाले डेवलपर। ठेकेदार और बिज़नेस के काम को तेज़, साफ़ और बिना उलझन के बनाने के लिए समर्पित।",
-    segMoney: "एडवांस / पेमेंट",
-    segLab: "नया लेबर",
-    plusLab: "लेबर चुनें",
-    plusType: "प्रकार",
-    optAdv: "एडवांस दिया",
-    optPay: "पेमेंट / हिसाब दिया",
-    plusDate: "तारीख",
-    plusAmt: "रकम (₹)",
-    addLabBtn: "लेबर जोड़ें",
-    newName: "लेबर का नाम",
-    newRate: "रोज़ की दिहाड़ी (₹)",
-    pfDays: "काम के दिन",
-    pfAdv: "कुल एडवांस",
-    pfBal: "देने लायक बाकी",
-    pfStart: "काम शुरू होने की तारीख:",
-    pfHist: "तारीख़वार पैसा व हिसाब का रिकॉर्ड",
-    noHist: "कोई पैसा एंट्री नहीं मिली",
-    nHome: "होम",
-    nLab: "लेबर",
-    saved: "सेव हो गया",
-    settledMsg: "हिसाब पूरा करके नया चक्र शुरू कर दिया गया"
-  },
-  en: {
-    title: "Labour Hisab",
-    sub: "Daily Attendance & Monthly Ledger",
-    adv: "Advance",
-    bal: "Balance",
-    extra: "Extra",
-    p: "Present",
-    hd: "Half Day",
-    a: "Absent",
-    chooseOption: "Choose Action",
-    addAdvBtn: "Add Advance",
-    settleBtn: "Settle / New Cycle",
-    settleModalBtn: "Settle & New Cycle",
-    actList: "Active Labours",
-    archList: "Archived Labours",
-    viewArch: "View Archive",
-    viewAct: "View Active",
-    lpHint: "Long-press a profile to Edit or Archive",
-    edit: "Edit",
-    arch: "Archive",
-    unarch: "Restore",
-    editName: "Name",
-    editRate: "Daily Rate (₹)",
-    save: "Save",
-    themeLbl: "Theme / थीम",
-    optLight: "Light",
-    optDark: "Dark",
-    langLbl: "Language / भाषा",
-    devBio: "Developer focused on building clean, fast, and practical ledger tools that make contractor and business accounting effortless.",
-    segMoney: "Advance / Pay",
-    segLab: "New Labour",
-    plusLab: "Select Labour",
-    plusType: "Type",
-    optAdv: "Advance Given",
-    optPay: "Payment / Settlement",
-    plusDate: "Date",
-    plusAmt: "Amount (₹)",
-    addLabBtn: "Add Labour",
-    newName: "Labour Name",
-    newRate: "Daily Rate (₹)",
-    pfDays: "Days Worked",
-    pfAdv: "Total Advance",
-    pfBal: "Net Payable",
-    pfStart: "Working Since:",
-    pfHist: "Date-wise Money & Settlement History",
-    noHist: "No money entries found",
-    nHome: "Home",
-    nLab: "Labours",
-    saved: "Saved",
-    settledMsg: "Cycle settled and reset"
-  }
-};
-
-let lang = "hi";
-let theme = localStorage.getItem("lh_theme") || "light";
-let showArchived = false;
-let labours = [];
-let attMap = {};
-let allAttendance = [];
-let allMoney = [];
-let monthlyRows = [];
-
-let actionTargetId = null;
-let lpTargetId = null;
-let editTargetId = null;
-let profileTargetId = null;
-
-const t = k => I18N[lang][k] || k;
+let entries = [];
+let materials = [];
+let activeBillItem = null;
+let manualNetOverride = false;
+let manualTonsOverride = false;
 
 function showToast(msg) {
   const el = document.getElementById("toast");
@@ -127,24 +12,22 @@ function showToast(msg) {
   el.textContent = msg;
   el.style.display = "block";
   clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 2000);
+  window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 2200);
 }
 
-async function apiGet(query) {
-  const res = await fetch(API_URL + "?" + query);
-  return res.json();
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute("data-theme") || "light";
+  const next = cur === "light" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("kwb_theme", next);
+  document.getElementById("themeToggleBtn").textContent = next === "light" ? "Dark Mode" : "Light Mode";
 }
 
-async function apiPost(payload) {
-  const res = await fetch(API_URL, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(payload)
-  });
-  return res.json();
+function fmtMoney(num) {
+  return "₹" + Number(num || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function normDate(val) {
+function fmtDateStr(val) {
   if (!val) return "";
   const s = String(val).trim();
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
@@ -155,514 +38,310 @@ function normDate(val) {
   return s;
 }
 
-function initials(name) {
-  const parts = String(name || "?").trim().split(/\s+/);
-  return ((parts[0] && parts[0][0]) || "") + ((parts[1] && parts[1][0]) || "");
+async function apiGet(query) {
+  const res = await fetch(WEB_APP_URL + "?" + query);
+  return res.json();
 }
 
-function activeLabours() {
-  return labours.filter(l => String(l.status || "Active").toLowerCase() !== "archived");
-}
-
-function statsFor(id) {
-  return monthlyRows.find(r => String(r.id) === String(id)) || {
-    advance: 0,
-    paid: 0,
-    gross_wages: 0,
-    net_payable: 0,
-    effective_days: 0
-  };
-}
-
-function changeTheme(nextTheme) {
-  theme = nextTheme === "dark" ? "dark" : "light";
-  localStorage.setItem("lh_theme", theme);
-  document.documentElement.setAttribute("data-theme", theme);
-  const sel = document.getElementById("themeSelect");
-  if (sel) sel.value = theme;
-}
-
-function changeLang(nextLang) {
-  lang = nextLang;
-  applyTexts();
-}
-
-function setTextIfExists(id, val) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = val;
-}
-
-function applyTexts() {
-  setTextIfExists("uiTitle", t("title"));
-  setTextIfExists("uiSub", t("sub"));
-  setTextIfExists("actModalTitle", t("chooseOption"));
-  setTextIfExists("pickP", t("p"));
-  setTextIfExists("pickHD", t("hd"));
-  setTextIfExists("pickA", t("a"));
-  setTextIfExists("pickAdv", t("addAdvBtn"));
-  setTextIfExists("pickSettle", t("settleBtn"));
-  setTextIfExists("pfBtnSettle", t("settleModalBtn"));
-  setTextIfExists("lblLabList", showArchived ? t("archList") : t("actList"));
-  setTextIfExists("btnArchToggle", showArchived ? t("viewAct") : t("viewArch"));
-  setTextIfExists("lblLongPressHint", t("lpHint"));
-  setTextIfExists("lpEditBtn", t("edit"));
-  setTextIfExists("lpArchBtn", showArchived ? t("unarch") : t("arch"));
-  setTextIfExists("lblEditName", t("editName"));
-  setTextIfExists("lblEditRate", t("editRate"));
-  setTextIfExists("btnSaveEdit", t("save"));
-  setTextIfExists("lblTheme", t("themeLbl"));
-  setTextIfExists("optLight", t("optLight"));
-  setTextIfExists("optDark", t("optDark"));
-  setTextIfExists("lblLang", t("langLbl"));
-  setTextIfExists("lblDevBio", t("devBio"));
-  setTextIfExists("segMoney", t("segMoney"));
-  setTextIfExists("segLab", t("segLab"));
-  setTextIfExists("lblPlusLab", t("plusLab"));
-  setTextIfExists("lblPlusType", t("plusType"));
-  setTextIfExists("optAdv", t("optAdv"));
-  setTextIfExists("optPay", t("optPay"));
-  setTextIfExists("lblPlusDate", t("plusDate"));
-  setTextIfExists("lblPlusAmt", t("plusAmt"));
-  setTextIfExists("btnSubmitMoney", t("save"));
-  setTextIfExists("lblNewName", t("newName"));
-  setTextIfExists("lblNewRate", t("newRate"));
-  setTextIfExists("btnSubmitLabour", t("addLabBtn"));
-  setTextIfExists("pfLblDays", t("pfDays"));
-  setTextIfExists("pfLblAdv", t("pfAdv"));
-  setTextIfExists("pfLblBal", t("pfBal"));
-  setTextIfExists("pfLblStart", t("pfStart"));
-  setTextIfExists("pfLblHistory", t("pfHist"));
-  setTextIfExists("pfBtnAdv", t("addAdvBtn"));
-  setTextIfExists("lblNavHome", t("nHome"));
-  setTextIfExists("lblNavLab", t("nLab"));
-
-  renderHome();
-  renderLabourManage();
-  if (profileTargetId) openProfile(profileTargetId);
-}
-
-function goTab(name) {
-  ["home", "labours", "settings"].forEach(k => {
-    const navBtn = document.getElementById("nav-" + k);
-    if (navBtn) navBtn.classList.toggle("active", k === name);
-    const page = document.getElementById("view-" + k);
-    if (page) {
-      page.classList.remove("active");
-      if (k === name) {
-        void page.offsetWidth;
-        page.classList.add("active");
-      }
-    }
+async function apiPost(payload) {
+  const res = await fetch(WEB_APP_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
   });
-  if (name === "labours") renderLabourManage();
+  return res.json();
 }
 
-async function onDateChange() {
-  const workEl = document.getElementById("workDate");
-  const d = workEl ? workEl.value : "";
-  const plusDateEl = document.getElementById("plusDate");
-  if (plusDateEl && d) plusDateEl.value = d;
-  await refreshAll();
-}
-
-async function refreshAll() {
-  const workEl = document.getElementById("workDate");
-  const d = workEl ? workEl.value : "";
-  const monthPrefix = d.slice(0, 7);
-
+async function refreshEntries() {
   try {
-    const [lRes, aRes, mRes] = await Promise.all([
-      apiGet("action=labours"),
-      apiGet("action=attendance"),
-      apiGet("action=monthly&month=" + encodeURIComponent(monthPrefix))
+    const [eRes, mRes] = await Promise.all([
+      apiGet("action=entries"),
+      apiGet("action=materials")
     ]);
-
-    if (lRes && lRes.status === "success") labours = lRes.data || [];
-    allAttendance = (aRes && aRes.status === "success") ? (aRes.data || []) : [];
-
-    attMap = {};
-    allAttendance.forEach(item => {
-      if (normDate(item.date) === d) {
-        attMap[String(item.labour_id)] = item.status || "P";
-      }
-    });
-
-    if (mRes && mRes.status === "success") monthlyRows = mRes.data || [];
-
-    try {
-      const monRes = await apiGet("action=money");
-      if (monRes && monRes.status === "success") allMoney = monRes.data || [];
-    } catch (e) {
-      allMoney = [];
-    }
+    if (eRes && eRes.status === "success") entries = eRes.data || [];
+    if (mRes && mRes.status === "success") materials = mRes.data || [];
   } catch (err) {
-    // Keep existing UI interactive even if offline or request fails
+    // Keep UI responsive
+  }
+  populateMaterialFilters();
+  renderDashboard();
+}
+
+function populateMaterialFilters() {
+  const filterSel = document.getElementById("materialFilter");
+  const dl = document.getElementById("materialDatalist");
+  const names = new Set(["Jhalli"]);
+  materials.forEach(m => { if (m.material_name) names.add(String(m.material_name).trim()); });
+  entries.forEach(e => { if (e.material) names.add(String(e.material).trim()); });
+
+  const currentFilter = filterSel.value || "ALL";
+  filterSel.innerHTML = `<option value="ALL">All Materials</option>` +
+    Array.from(names).map(n => `<option value="${n}">${n}</option>`).join("");
+  if (Array.from(filterSel.options).some(o => o.value === currentFilter)) {
+    filterSel.value = currentFilter;
   }
 
-  populatePlusSelect();
-  renderHome();
-  renderLabourManage();
+  dl.innerHTML = Array.from(names).map(n => `<option value="${n}">`).join("");
 }
 
-function populatePlusSelect() {
-  const sel = document.getElementById("plusLabour");
-  if (!sel) return;
-  const act = activeLabours();
-  if (!act.length) {
-    sel.innerHTML = `<option value="">--</option>`;
+function onDefaultRateChange() {
+  const r = Number(document.getElementById("defaultRateInput").value || 0);
+  localStorage.setItem("kwb_default_rate", String(r));
+  const fRate = document.getElementById("fRatePerTon");
+  if (fRate && (!fRate.value || Number(fRate.value) === 0)) {
+    fRate.value = r;
+  }
+}
+
+function renderDashboard() {
+  const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+  const matFilter = document.getElementById("materialFilter").value || "ALL";
+
+  const filtered = entries.filter(row => {
+    const matchMat = matFilter === "ALL" || String(row.material || "").toLowerCase() === matFilter.toLowerCase();
+    const hay = `${row.slip_no || ""} ${row.vehicle_no || ""} ${row.party_name || ""} ${row.material || ""} ${row.date || ""}`.toLowerCase();
+    const matchQ = !q || hay.includes(q);
+    return matchMat && matchQ;
+  });
+
+  let totalNetKg = 0;
+  let totalTons = 0;
+  let totalTaxable = 0;
+  const datesSet = new Set();
+
+  filtered.forEach(r => {
+    const gross = Number(r.gross_wt || 0);
+    const tare = Number(r.tare_wt || 0);
+    const net = (r.net_wt !== "" && r.net_wt !== undefined) ? Number(r.net_wt) : Math.max(0, gross - tare);
+    const tons = (r.tons !== "" && r.tons !== undefined) ? Number(r.tons) : Number((net / 1000).toFixed(3));
+    const rate = Number(r.rate_per_ton || 0);
+    const amt = (r.amount !== "" && r.amount !== undefined) ? Number(r.amount) : Number((tons * rate).toFixed(2));
+    totalNetKg += net;
+    totalTons += tons;
+    totalTaxable += amt;
+    const dStr = fmtDateStr(r.date);
+    if (dStr) datesSet.add(dStr);
+  });
+
+  const gstPct = 5;
+  const grandTotal = totalTaxable * (1 + gstPct / 100);
+  const sortedDates = Array.from(datesSet).sort();
+
+  document.getElementById("kpiSlips").textContent = String(filtered.length);
+  document.getElementById("kpiTons").textContent = `${totalTons.toFixed(3)} T`;
+  document.getElementById("kpiNetKg").textContent = `${Math.round(totalNetKg).toLocaleString("en-IN")} kg Net Weight`;
+  document.getElementById("kpiAmount").textContent = fmtMoney(grandTotal);
+  document.getElementById("kpiPeriod").textContent = sortedDates.length
+    ? (sortedDates.length === 1 ? sortedDates[0] : `${sortedDates[0]} to ${sortedDates[sortedDates.length - 1]}`)
+    : "-";
+  document.getElementById("kpiActiveDays").textContent = `${sortedDates.length} Active Days`;
+
+  const tbody = document.getElementById("entriesTableBody");
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-cell">No weighment entries found. Click "+ New Weighment" to add.</td></tr>`;
     return;
   }
-  sel.innerHTML = act.map(l => `<option value="${l.id}">${l.name}</option>`).join("");
-}
 
-function renderHome() {
-  const box = document.getElementById("homeList");
-  if (!box) return;
-  const list = activeLabours();
-
-  box.innerHTML = list.map(l => {
-    const st = attMap[String(l.id)] || "P";
-    const stText = st === "HD" ? t("hd") : st === "A" ? t("a") : t("p");
-    const info = statsFor(l.id);
-    const advTotal = Number(info.advance || 0) + Number(info.paid || 0);
-    const net = Number(info.net_payable || 0);
-    const isNeg = net < 0;
+  tbody.innerHTML = filtered.map((r, idx) => {
+    const gross = Number(r.gross_wt || 0);
+    const tare = Number(r.tare_wt || 0);
+    const net = (r.net_wt !== "" && r.net_wt !== undefined) ? Number(r.net_wt) : Math.max(0, gross - tare);
+    const tons = (r.tons !== "" && r.tons !== undefined) ? Number(r.tons) : Number((net / 1000).toFixed(3));
+    const rate = Number(r.rate_per_ton || 0);
+    const taxable = (r.amount !== "" && r.amount !== undefined) ? Number(r.amount) : Number((tons * rate).toFixed(2));
+    const grand = taxable * 1.05;
 
     return `
-      <div class="profile-card" data-lid="${l.id}">
-        <div class="profile-tap" onclick="openProfile('${l.id}')">
-          <div class="round-avatar">${initials(l.name).toUpperCase()}</div>
-          <div class="profile-body">
-            <div class="profile-name">${l.name}</div>
-            <div class="profile-badges">
-              <span class="badge-adv">${t("adv")}: ₹${advTotal.toLocaleString("en-IN")}</span>
-              <span class="badge-bal ${isNeg ? "neg" : ""}">${isNeg ? t("extra") : t("bal")}: ₹${Math.abs(net).toLocaleString("en-IN")}</span>
-            </div>
-          </div>
-        </div>
-        <button type="button" class="right-action-btn st-${st}" onclick="openActionModal('${l.id}')">${stText} ▾</button>
-      </div>
+      <tr onclick="openBillByIndex(${idx})">
+        <td><strong>${r.slip_no || "-"}</strong><div class="brand-sub">${fmtDateStr(r.date)}</div></td>
+        <td><strong>${r.vehicle_no || "-"}</strong><div class="brand-sub">${r.party_name || "Cash / Party"}</div></td>
+        <td><span class="badge-mat">${r.material || "Jhalli"}</span></td>
+        <td>G: ${gross} kg<div class="brand-sub">T: ${tare} kg</div></td>
+        <td><strong>${net} kg</strong><div class="brand-sub">${tons.toFixed(3)} Ton</div></td>
+        <td><strong>${fmtMoney(grand)}</strong></td>
+        <td onclick="event.stopPropagation()">
+          <button type="button" class="pill-btn" onclick="openBillByIndex(${idx})">Bill</button>
+        </td>
+      </tr>
     `;
   }).join("");
 
-  attachLongPress();
+  window.__filteredEntries = filtered;
 }
 
-function attachLongPress() {
-  document.querySelectorAll(".profile-card").forEach(card => {
-    let timer = null;
-    const lid = card.getAttribute("data-lid");
-    const onDown = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => openLongPress(lid), 480);
-    };
-    const onUp = () => clearTimeout(timer);
-
-    card.addEventListener("touchstart", onDown, { passive: true });
-    card.addEventListener("touchend", onUp);
-    card.addEventListener("touchmove", onUp);
-    card.addEventListener("mousedown", onDown);
-    card.addEventListener("mouseup", onUp);
-    card.addEventListener("mouseleave", onUp);
-  });
-}
-
-function openProfile(id) {
-  const l = labours.find(x => String(x.id) === String(id));
-  if (!l) return;
-  profileTargetId = String(id);
-  const info = statsFor(id);
-  const advTotal = Number(info.advance || 0) + Number(info.paid || 0);
-  const net = Number(info.net_payable || 0);
-
-  const labAtt = allAttendance
-    .filter(a => String(a.labour_id) === String(id) && String(a.status || "").toUpperCase() !== "A")
-    .map(a => normDate(a.date))
-    .filter(Boolean)
-    .sort();
-
-  const startDate = labAtt.length ? labAtt[0] : "-";
-  const labMoney = allMoney
-    .filter(m => String(m.labour_id) === String(id))
-    .sort((a, b) => normDate(b.date).localeCompare(normDate(a.date)));
-
-  setTextIfExists("pfAvatar", initials(l.name).toUpperCase());
-  setTextIfExists("pfName", l.name);
-  setTextIfExists("pfMeta", `₹${Number(l.daily_rate || 0)} / day`);
-  setTextIfExists("pfDays", `${info.effective_days || 0}`);
-  setTextIfExists("pfAdv", `₹${advTotal.toLocaleString("en-IN")}`);
-  setTextIfExists("pfBal", `₹${Math.abs(net).toLocaleString("en-IN")}`);
-  setTextIfExists("pfStartDate", startDate);
-
-  const histBox = document.getElementById("pfHistoryList");
-  if (histBox) {
-    if (!labMoney.length) {
-      histBox.innerHTML = `<div class="history-item"><span>${t("noHist")}</span></div>`;
-    } else {
-      histBox.innerHTML = labMoney.map(item => `
-        <div class="history-item">
-          <span>${normDate(item.date)} • ${item.type || "Advance"}</span>
-          <strong>₹${Number(item.amount || 0).toLocaleString("en-IN")}</strong>
-        </div>
-      `).join("");
-    }
-  }
-
-  const modal = document.getElementById("profileModal");
-  if (modal) modal.classList.add("open");
-}
-
-function closeProfile() {
-  const modal = document.getElementById("profileModal");
-  if (modal) modal.classList.remove("open");
-  profileTargetId = null;
-}
-
-function openAdvanceFromProfile() {
-  const lid = profileTargetId;
-  closeProfile();
-  openPlus("money", lid);
-}
-
-async function settleLabourById(lid) {
-  if (!lid) return;
-  const info = statsFor(lid);
-  const net = Number(info.net_payable || 0);
-  const workEl = document.getElementById("workDate");
-  const workDate = workEl ? workEl.value : "";
-
-  if (net > 0) {
-    await apiPost({
-      action: "add_money",
-      labour_id: lid,
-      type: "Payment",
-      amount: net,
-      date: workDate,
-      note: "Settlement"
-    });
-  }
-  showToast(t("settledMsg"));
-  await refreshAll();
-}
-
-async function settleCurrentLabour() {
-  const lid = profileTargetId;
-  closeProfile();
-  await settleLabourById(lid);
-}
-
-function openActionModal(id) {
-  actionTargetId = String(id);
-  const modal = document.getElementById("actionModal");
-  if (modal) modal.classList.add("open");
-}
-
-function closeActionModal() {
-  const modal = document.getElementById("actionModal");
-  if (modal) modal.classList.remove("open");
-  actionTargetId = null;
-}
-
-async function pickAttendance(st) {
-  if (!actionTargetId) return;
-  const lid = actionTargetId;
-  closeActionModal();
-  attMap[lid] = st;
-  renderHome();
-  const workEl = document.getElementById("workDate");
-  const d = workEl ? workEl.value : "";
-  await apiPost({ action: "save_attendance", date: d, labour_id: lid, status: st, ot_hours: 0 });
-  showToast(t("saved"));
-  await refreshAll();
-}
-
-function openAdvanceFromAction() {
-  const lid = actionTargetId;
-  closeActionModal();
-  openPlus("money", lid);
-}
-
-async function settleFromAction() {
-  const lid = actionTargetId;
-  closeActionModal();
-  await settleLabourById(lid);
-}
-
-function openLongPress(id) {
-  const l = labours.find(x => String(x.id) === String(id));
-  if (!l) return;
-  lpTargetId = String(id);
-  setTextIfExists("lpName", l.name);
-  const modal = document.getElementById("longPressModal");
-  if (modal) modal.classList.add("open");
-}
-
-function closeLongPress() {
-  const modal = document.getElementById("longPressModal");
-  if (modal) modal.classList.remove("open");
-  lpTargetId = null;
-}
-
-function openEditFromLP() {
-  const id = lpTargetId;
-  closeLongPress();
-  const l = labours.find(x => String(x.id) === String(id));
-  if (!l) return;
-  editTargetId = String(id);
-  const nameEl = document.getElementById("editName");
-  const rateEl = document.getElementById("editRate");
-  if (nameEl) nameEl.value = l.name;
-  if (rateEl) rateEl.value = l.daily_rate;
-  const modal = document.getElementById("editModal");
-  if (modal) modal.classList.add("open");
-}
-
-function closeEdit() {
-  const modal = document.getElementById("editModal");
-  if (modal) modal.classList.remove("open");
-  editTargetId = null;
-}
-
-async function saveEdit() {
-  if (!editTargetId) return;
-  const nameEl = document.getElementById("editName");
-  const rateEl = document.getElementById("editRate");
-  await apiPost({
-    action: "update_labour",
-    id: editTargetId,
-    name: nameEl ? nameEl.value.trim() : "",
-    daily_rate: Number(rateEl ? rateEl.value : 0)
-  });
-  closeEdit();
-  showToast(t("saved"));
-  await refreshAll();
-}
-
-async function archiveFromLP() {
-  if (!lpTargetId) return;
-  const id = lpTargetId;
-  closeLongPress();
-  const nextStatus = showArchived ? "Active" : "Archived";
-  await apiPost({ action: "update_labour", id, status: nextStatus });
-  showToast(t("saved"));
-  await refreshAll();
-}
-
-function toggleArchView() {
-  showArchived = !showArchived;
-  applyTexts();
-}
-
-function renderLabourManage() {
-  const box = document.getElementById("labManageList");
-  if (!box) return;
-  const list = labours.filter(l => {
-    const isArch = String(l.status || "Active").toLowerCase() === "archived";
-    return showArchived ? isArch : !isArch;
-  });
-
-  box.innerHTML = list.map(l => `
-    <div class="profile-card" data-lid="${l.id}">
-      <div class="profile-tap" onclick="openProfile('${l.id}')">
-        <div class="round-avatar">${initials(l.name).toUpperCase()}</div>
-        <div class="profile-body">
-          <div class="profile-name">${l.name}</div>
-          <div class="brand-sub">₹${Number(l.daily_rate || 0)} / day</div>
-        </div>
-      </div>
-      <button type="button" class="right-action-btn" onclick="openLongPress('${l.id}')">•••</button>
-    </div>
-  `).join("");
-
-  attachLongPress();
-}
-
-function openPlus(mode = "money", preselectedId = null) {
-  setPlusTab(mode);
-  const sel = document.getElementById("plusLabour");
-  if (preselectedId && sel) {
-    sel.value = preselectedId;
-  }
-  const modal = document.getElementById("plusModal");
-  if (modal) modal.classList.add("open");
-}
-
-function closePlus() {
-  const modal = document.getElementById("plusModal");
-  if (modal) modal.classList.remove("open");
-}
-
-function setPlusTab(mode) {
-  const segM = document.getElementById("segMoney");
-  const segL = document.getElementById("segLabour");
-  const panM = document.getElementById("panelMoney");
-  const panL = document.getElementById("panelLabour");
-  if (segM) segM.classList.toggle("active", mode === "money");
-  if (segL) segL.classList.toggle("active", mode === "labour");
-  if (panM) panM.classList.toggle("hidden", mode !== "money");
-  if (panL) panL.classList.toggle("hidden", mode !== "labour");
-}
-
-async function submitMoney() {
-  const labEl = document.getElementById("plusLabour");
-  const typeEl = document.getElementById("plusType");
-  const dateEl = document.getElementById("plusDate");
-  const workEl = document.getElementById("workDate");
-  const amtEl = document.getElementById("plusAmt");
-
-  const lid = labEl ? labEl.value : "";
-  const type = typeEl ? typeEl.value : "Advance";
-  const date = (dateEl && dateEl.value) || (workEl ? workEl.value : "");
-  const amount = Number(amtEl ? amtEl.value : 0);
-  if (!lid || amount <= 0) return;
-
-  await apiPost({ action: "add_money", labour_id: lid, type, amount, date });
-  if (amtEl) amtEl.value = "";
-  closePlus();
-  showToast(t("saved"));
-  await refreshAll();
-}
-
-async function submitLabour() {
-  const nameEl = document.getElementById("newLabName");
-  const rateEl = document.getElementById("newLabRate");
-  const name = nameEl ? nameEl.value.trim() : "";
-  const daily_rate = Number(rateEl ? rateEl.value : 500);
-  if (!name) return;
-
-  await apiPost({ action: "add_labour", name, daily_rate, ot_rate: 0, status: "Active" });
-  if (nameEl) nameEl.value = "";
-  closePlus();
-  showToast(t("saved"));
-  await refreshAll();
-}
-
-window.openPlusModal = openPlus;
-
-document.addEventListener("DOMContentLoaded", () => {
-  const plusBtn = document.getElementById("btnDockPlus");
-  if (plusBtn) {
-    plusBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      openPlus("money");
-    });
-  }
-});
-
-(function boot() {
-  document.documentElement.setAttribute("data-theme", theme);
-  const themeSel = document.getElementById("themeSelect");
-  if (themeSel) themeSel.value = theme;
-
+function openNewSlip() {
+  manualNetOverride = false;
+  manualTonsOverride = false;
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const workEl = document.getElementById("workDate");
-  const plusDateEl = document.getElementById("plusDate");
-  if (workEl) workEl.value = today;
-  if (plusDateEl) plusDateEl.value = today;
+  const defRate = Number(localStorage.getItem("kwb_default_rate") || document.getElementById("defaultRateInput").value || 1200);
 
-  populatePlusSelect();
-  applyTexts();
-  refreshAll();
+  document.getElementById("entryModalTitle").textContent = "New Weighment Entry";
+  document.getElementById("fSlipNo").value = "WB-" + String(Date.now()).slice(-6);
+  document.getElementById("fDate").value = today;
+  document.getElementById("fVehicle").value = "";
+  document.getElementById("fParty").value = "";
+  document.getElementById("fMaterial").value = "Jhalli";
+  document.getElementById("fRatePerTon").value = defRate;
+  document.getElementById("fGrossWt").value = "";
+  document.getElementById("fTareWt").value = "";
+  document.getElementById("fNetWt").value = "";
+  document.getElementById("fTons").value = "";
+  document.getElementById("fGstPct").value = 5;
+  document.getElementById("fAmount").value = "";
+  document.getElementById("fRemark").value = "";
+
+  recalcTotalsPreview();
+  document.getElementById("entryModal").classList.add("open");
+}
+
+function closeEntryModal() {
+  document.getElementById("entryModal").classList.remove("open");
+}
+
+function recalcFromInputs(resetManual) {
+  if (resetManual) {
+    manualNetOverride = false;
+    manualTonsOverride = false;
+  }
+  const gross = Number(document.getElementById("fGrossWt").value || 0);
+  const tare = Number(document.getElementById("fTareWt").value || 0);
+  const rate = Number(document.getElementById("fRatePerTon").value || 0);
+
+  let net = Number(document.getElementById("fNetWt").value || 0);
+  if (!manualNetOverride) {
+    net = Math.max(0, gross - tare);
+    document.getElementById("fNetWt").value = net;
+  }
+
+  let tons = Number(document.getElementById("fTons").value || 0);
+  if (!manualTonsOverride) {
+    tons = Number((net / 1000).toFixed(3));
+    document.getElementById("fTons").value = tons;
+  }
+
+  const taxable = Number((tons * rate).toFixed(2));
+  document.getElementById("fAmount").value = taxable;
+  recalcTotalsPreview();
+}
+
+function recalcFromManualNet() {
+  manualNetOverride = true;
+  manualTonsOverride = false;
+  const net = Number(document.getElementById("fNetWt").value || 0);
+  const rate = Number(document.getElementById("fRatePerTon").value || 0);
+  const tons = Number((net / 1000).toFixed(3));
+  document.getElementById("fTons").value = tons;
+  document.getElementById("fAmount").value = Number((tons * rate).toFixed(2));
+  recalcTotalsPreview();
+}
+
+function recalcFromManualTons() {
+  manualTonsOverride = true;
+  const tons = Number(document.getElementById("fTons").value || 0);
+  const rate = Number(document.getElementById("fRatePerTon").value || 0);
+  document.getElementById("fAmount").value = Number((tons * rate).toFixed(2));
+  recalcTotalsPreview();
+}
+
+function recalcTotalsPreview() {
+  const net = Number(document.getElementById("fNetWt").value || 0);
+  const tons = Number(document.getElementById("fTons").value || 0);
+  const rate = Number(document.getElementById("fRatePerTon").value || 0);
+  const amtInput = document.getElementById("fAmount").value;
+  const taxable = (amtInput !== "" && amtInput !== null) ? Number(amtInput) : Number((tons * rate).toFixed(2));
+  const gstPct = Number(document.getElementById("fGstPct").value || 0);
+  const grand = taxable * (1 + gstPct / 100);
+
+  document.getElementById("prevNetKg").textContent = `${net} kg`;
+  document.getElementById("prevTons").textContent = `${tons.toFixed(3)} T`;
+  document.getElementById("prevTaxable").textContent = fmtMoney(taxable);
+  document.getElementById("prevGrand").textContent = fmtMoney(grand);
+}
+
+async function submitEntry(ev) {
+  ev.preventDefault();
+  const payload = {
+    action: "add_entry",
+    slip_no: document.getElementById("fSlipNo").value.trim(),
+    date: document.getElementById("fDate").value,
+    vehicle_no: document.getElementById("fVehicle").value.trim().toUpperCase(),
+    party_name: document.getElementById("fParty").value.trim(),
+    material: document.getElementById("fMaterial").value.trim() || "Jhalli",
+    gross_wt: Number(document.getElementById("fGrossWt").value || 0),
+    tare_wt: Number(document.getElementById("fTareWt").value || 0),
+    net_wt: Number(document.getElementById("fNetWt").value || 0),
+    tons: Number(document.getElementById("fTons").value || 0),
+    rate_per_ton: Number(document.getElementById("fRatePerTon").value || 0),
+    amount: Number(document.getElementById("fAmount").value || 0),
+    remark: document.getElementById("fRemark").value.trim()
+  };
+
+  await apiPost(payload);
+  closeEntryModal();
+  showToast("Weighment & Bill Saved");
+  await refreshEntries();
+}
+
+function openBillByIndex(idx) {
+  const list = window.__filteredEntries || entries;
+  const item = list[idx];
+  if (!item) return;
+  activeBillItem = item;
+
+  const gross = Number(item.gross_wt || 0);
+  const tare = Number(item.tare_wt || 0);
+  const net = (item.net_wt !== "" && item.net_wt !== undefined) ? Number(item.net_wt) : Math.max(0, gross - tare);
+  const tons = (item.tons !== "" && item.tons !== undefined) ? Number(item.tons) : Number((net / 1000).toFixed(3));
+  const rate = Number(item.rate_per_ton || 0);
+  const taxable = (item.amount !== "" && item.amount !== undefined) ? Number(item.amount) : Number((tons * rate).toFixed(2));
+  const gstTotalPct = 5;
+  const halfPct = gstTotalPct / 2;
+  const taxAmt = taxable * (gstTotalPct / 100);
+  const halfTax = taxAmt / 2;
+  const grand = taxable + taxAmt;
+
+  document.getElementById("bSlipNo").textContent = item.slip_no || "-";
+  document.getElementById("bDate").textContent = fmtDateStr(item.date) || "-";
+  document.getElementById("bVehicle").textContent = item.vehicle_no || "-";
+  document.getElementById("bParty").textContent = item.party_name || "Cash / Walk-in Party";
+  document.getElementById("bMaterial").textContent = item.material || "Jhalli";
+  document.getElementById("bRemark").textContent = item.remark ? `Note: ${item.remark}` : "";
+  document.getElementById("bGross").textContent = gross.toLocaleString("en-IN");
+  document.getElementById("bTare").textContent = tare.toLocaleString("en-IN");
+  document.getElementById("bNet").textContent = net.toLocaleString("en-IN");
+  document.getElementById("bTons").textContent = tons.toFixed(3);
+  document.getElementById("bRate").textContent = fmtMoney(rate);
+  document.getElementById("bTaxable").textContent = fmtMoney(taxable);
+
+  document.getElementById("bTotTaxable").textContent = fmtMoney(taxable);
+  document.getElementById("bCgstPct").textContent = String(halfPct);
+  document.getElementById("bSgstPct").textContent = String(halfPct);
+  document.getElementById("bCgstVal").textContent = fmtMoney(halfTax);
+  document.getElementById("bSgstVal").textContent = fmtMoney(halfTax);
+  document.getElementById("bGrandTotal").textContent = fmtMoney(grand);
+
+  document.getElementById("billModal").classList.add("open");
+}
+
+function closeBillModal() {
+  document.getElementById("billModal").classList.remove("open");
+  activeBillItem = null;
+}
+
+function printCurrentBill() {
+  window.print();
+}
+
+(function initApp() {
+  const savedTheme = localStorage.getItem("kwb_theme") || "light";
+  document.documentElement.setAttribute("data-theme", savedTheme);
+  document.getElementById("themeToggleBtn").textContent = savedTheme === "light" ? "Dark Mode" : "Light Mode";
+
+  const savedRate = localStorage.getItem("kwb_default_rate");
+  if (savedRate) {
+    document.getElementById("defaultRateInput").value = savedRate;
+  }
+
+  refreshEntries();
 })();
