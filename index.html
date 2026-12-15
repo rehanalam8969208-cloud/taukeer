@@ -3,200 +3,256 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Karnataka Material Weighment Book</title>
+  <title>SKD ASPHALT - Weighment &amp; Material Book</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="toast" id="toast"></div>
 
-  <div class="app-shell">
-    <header class="topbar no-print">
-      <div class="brand-box">
-        <div class="brand-name">KARNATAKA MATERIAL BOOK</div>
+  <div class="shell no-print">
+    <header class="topbar">
+      <div>
+        <div class="brand-title">SKD ASPHALT</div>
         <div class="brand-sub">12mm • 6mm • 20mm • M-Sand Weighment &amp; Bill</div>
       </div>
-      <div class="top-actions">
-        <button type="button" class="pill-btn" id="themeToggleBtn" onclick="toggleTheme()">Dark Mode</button>
-        <button type="button" class="primary-btn" onclick="openNewEntry()">+ New Entry</button>
+      <div class="top-right">
+        <button type="button" class="pill-btn" id="btnTheme" onclick="toggleTheme()">Dark</button>
+        <button type="button" class="pill-btn" id="btnRefresh" onclick="loadData()">Sync</button>
       </div>
     </header>
 
-    <main id="view-dashboard" class="no-print">
+    <main id="page-dashboard" class="page active">
       <section class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">Total Entries</div>
-          <div class="kpi-value" id="kpiCount">0</div>
-          <div class="kpi-note">Recorded Trips</div>
+          <div class="kpi-label">Total Trips</div>
+          <div class="kpi-value" id="kpiTrips">0</div>
+          <div class="kpi-sub">Recorded Weighments</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Total Net Weight</div>
           <div class="kpi-value" id="kpiNetKg">0 kg</div>
-          <div class="kpi-note" id="kpiNetTons">0.000 Tons</div>
+          <div class="kpi-sub" id="kpiNetTons">0.000 Tons</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">12mm / 6mm</div>
-          <div class="kpi-value mid-val" id="kpi12_6">0.000 T / 0.000 T</div>
-          <div class="kpi-note">Aggregate Tons</div>
+          <div class="kpi-value mid" id="kpi12_6">0.000 T / 0.000 T</div>
+          <div class="kpi-sub">Aggregate Weight</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">20mm / M-Sand</div>
-          <div class="kpi-value mid-val" id="kpi20_msand">0.000 T / 0.000 T</div>
-          <div class="kpi-note">Aggregate &amp; Sand Tons</div>
+          <div class="kpi-value mid" id="kpi20_msand">0.000 T / 0.000 T</div>
+          <div class="kpi-sub">Aggregate &amp; Sand Weight</div>
         </div>
       </section>
 
-      <section class="panel filter-row">
-        <input type="text" id="searchBox" placeholder="Search date, vehicle, slip or material..." oninput="renderBook()" />
-        <select id="catFilter" onchange="renderBook()">
-          <option value="ALL">All Materials</option>
-          <option value="12mm">12mm</option>
-          <option value="6mm">6mm</option>
-          <option value="20mm">20mm</option>
-          <option value="M-Sand">M-Sand</option>
-        </select>
-        <button type="button" class="ghost-btn" onclick="loadData()">Refresh</button>
-      </section>
-
-      <section class="panel">
-        <div class="panel-head">
+      <section class="card">
+        <div class="card-head">
           <div>
-            <div class="panel-title">Material Book Register</div>
-            <div class="panel-sub">Shows Date, Material, Empty (Tare), Loaded (Gross), Net Weight &amp; Ton Gap • Tap row for Bill</div>
+            <div class="card-title">Recent Weighment Book</div>
+            <div class="card-sub">Tap any entry to view &amp; print bill • Empty (Tare), Loaded (Gross), Net &amp; Ton Gap</div>
           </div>
         </div>
-
         <div class="table-wrap">
-          <table class="book-table">
+          <table class="tbl">
             <thead>
               <tr>
                 <th>Date</th>
                 <th>Material</th>
-                <th>Empty (Tare)</th>
-                <th>Loaded (Gross)</th>
-                <th>Net Weight</th>
+                <th>Empty / Loaded</th>
+                <th>Net Wt / Tons</th>
                 <th>Ton Gap</th>
                 <th>Bill</th>
               </tr>
             </thead>
-            <tbody id="bookTableBody">
-              <tr>
-                <td colspan="7" class="empty-cell">Loading material entries...</td>
-              </tr>
+            <tbody id="dashTableBody">
+              <tr><td colspan="6" class="empty">Loading records...</td></tr>
             </tbody>
           </table>
         </div>
       </section>
     </main>
 
-    <div class="modal-backdrop no-print" id="entryModal" onclick="if(event.target===this)closeEntryModal()">
-      <div class="modal-card">
-        <div class="modal-head">
-          <div class="modal-title">New Material Entry</div>
-          <button type="button" class="close-btn" onclick="closeEntryModal()">✕</button>
+    <section id="page-search" class="page">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">Search &amp; Filter Records</div>
+        <div class="filter-grid">
+          <div>
+            <label for="sQuery">Keyword / Vehicle / Mobile / Note</label>
+            <input type="text" id="sQuery" placeholder="Type vehicle, mobile, slip or note..." oninput="renderSearch()" />
+          </div>
+          <div>
+            <label for="sMaterial">Material Type</label>
+            <select id="sMaterial" onchange="renderSearch()">
+              <option value="ALL">All Materials</option>
+              <option value="12mm">12mm</option>
+              <option value="6mm">6mm</option>
+              <option value="20mm">20mm</option>
+              <option value="M-Sand">M-Sand</option>
+            </select>
+          </div>
+          <div>
+            <label for="sDateFrom">From Date</label>
+            <input type="date" id="sDateFrom" onchange="renderSearch()" />
+          </div>
+          <div>
+            <label for="sDateTo">To Date</label>
+            <input type="date" id="sDateTo" onchange="renderSearch()" />
+          </div>
         </div>
-
-        <form id="entryForm" onsubmit="saveEntry(event)">
-          <div class="form-grid">
-            <div>
-              <label for="fDate">Date</label>
-              <input type="date" id="fDate" required />
-            </div>
-            <div>
-              <label for="fMaterial">Material</label>
-              <select id="fMaterial" required>
-                <option value="12mm">12mm</option>
-                <option value="6mm">6mm</option>
-                <option value="20mm">20mm</option>
-                <option value="M-Sand">M-Sand</option>
-              </select>
-            </div>
-            <div>
-              <label for="fTare">Empty Weight — Tare (kg)</label>
-              <input type="number" id="fTare" placeholder="0" min="0" step="1" oninput="syncNetCalc(false)" required />
-            </div>
-            <div>
-              <label for="fGross">Loaded Weight — Gross (kg)</label>
-              <input type="number" id="fGross" placeholder="0" min="0" step="1" oninput="syncNetCalc(false)" required />
-            </div>
-            <div>
-              <label for="fNet">Net Weight (kg) — Auto / Manual</label>
-              <input type="number" id="fNet" placeholder="Auto or manual kg" min="0" step="1" oninput="syncNetCalc(true)" />
-            </div>
-            <div>
-              <label for="fVehicle">Vehicle No. (Optional)</label>
-              <input type="text" id="fVehicle" placeholder="KA-01-AB-1234" />
-            </div>
-          </div>
-
-          <div class="full-field">
-            <label for="fRemark">Note (Optional)</label>
-            <input type="text" id="fRemark" placeholder="Optional note" />
-          </div>
-
-          <div class="summary-bar">
-            <span>Net Weight: <strong id="prevNet">0 kg</strong></span>
-            <span>Net Tons: <strong id="prevTons">0.000 T</strong></span>
-            <span>Ton Gap vs Prev: <strong id="prevGap">0.000 T</strong></span>
-          </div>
-
-          <div class="modal-footer">
-            <button type="button" class="ghost-btn" onclick="closeEntryModal()">Cancel</button>
-            <button type="submit" class="primary-btn">Save Entry</button>
-          </div>
-        </form>
+        <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+          <button type="button" class="pill-btn" onclick="clearFilters()">Clear Filters</button>
+        </div>
       </div>
-    </div>
 
-    <div class="modal-backdrop" id="billModal" onclick="if(event.target===this)closeBillModal()">
-      <div class="modal-card bill-card">
-        <div class="modal-head no-print">
-          <div class="modal-title">Material Bill</div>
-          <div class="top-actions">
-            <button type="button" class="primary-btn" onclick="window.print()">Print Bill</button>
-            <button type="button" class="close-btn" onclick="closeBillModal()">✕</button>
-          </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Matching Results (<span id="searchCount">0</span>)</div>
         </div>
-
-        <article class="bill-sheet">
-          <div class="bill-top">
-            <div>
-              <div class="bill-org">KARNATAKA MATERIAL WEIGHMENT</div>
-              <div class="bill-sub">Bengaluru, Karnataka • Material Weight Slip</div>
-            </div>
-            <div class="bill-meta">
-              <div><strong>Date:</strong> <span id="billDate">-</span></div>
-              <div><strong>Material:</strong> <span id="billMat">-</span></div>
-              <div><strong>Vehicle:</strong> <span id="billVeh">-</span></div>
-            </div>
-          </div>
-
-          <table class="bill-tbl">
+        <div class="table-wrap">
+          <table class="tbl">
             <thead>
               <tr>
+                <th>Date</th>
                 <th>Material</th>
-                <th class="num">Empty (kg)</th>
-                <th class="num">Loaded (kg)</th>
-                <th class="num">Net Weight (kg)</th>
-                <th class="num">Net Tons</th>
-                <th class="num">Ton Gap</th>
+                <th>Empty / Loaded</th>
+                <th>Net Wt / Tons</th>
+                <th>Ton Gap</th>
+                <th>Bill</th>
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <strong id="billMatCell">-</strong>
-                  <div class="bill-note" id="billNote"></div>
-                </td>
-                <td class="num" id="billTare">0</td>
-                <td class="num" id="billGross">0</td>
-                <td class="num" id="billNet">0</td>
-                <td class="num" id="billTons">0.000 T</td>
-                <td class="num" id="billGap">0.000 T</td>
-              </tr>
+            <tbody id="searchTableBody">
+              <tr><td colspan="6" class="empty">No matching entries</td></tr>
             </tbody>
           </table>
-        </article>
+        </div>
       </div>
+    </section>
+  </div>
+
+  <nav class="dock no-print" aria-label="Bottom Navigation">
+    <button type="button" class="dock-item active" id="nav-dashboard" onclick="switchTab('dashboard')">
+      <span class="dock-ico">⊞</span>
+      <span class="dock-txt">Dashboard</span>
+    </button>
+
+    <button type="button" class="dock-plus" id="btnCenterPlus" aria-label="Add Entry" onclick="openEntryModal()">
+      +
+    </button>
+
+    <button type="button" class="dock-item" id="nav-search" onclick="switchTab('search')">
+      <span class="dock-ico">⌕</span>
+      <span class="dock-txt">Search</span>
+    </button>
+  </nav>
+
+  <div class="modal-bg no-print" id="entryModal" onclick="if(event.target===this)closeEntryModal()">
+    <div class="modal-box">
+      <div class="modal-top">
+        <div class="modal-title">Add Weighment Entry — SKD ASPHALT</div>
+        <button type="button" class="x-btn" onclick="closeEntryModal()">✕</button>
+      </div>
+
+      <form id="entryForm" onsubmit="submitEntry(event)">
+        <div class="form-grid">
+          <div>
+            <label for="fDate">Date</label>
+            <input type="date" id="fDate" required />
+          </div>
+          <div>
+            <label for="fMaterial">Material</label>
+            <select id="fMaterial" required>
+              <option value="12mm">12mm</option>
+              <option value="6mm">6mm</option>
+              <option value="20mm">20mm</option>
+              <option value="M-Sand">M-Sand</option>
+            </select>
+          </div>
+          <div>
+            <label for="fTare">Empty Weight — Tare (kg)</label>
+            <input type="number" id="fTare" placeholder="0" min="0" step="1" oninput="calcWeights(false)" required />
+          </div>
+          <div>
+            <label for="fGross">Loaded Weight — Gross (kg)</label>
+            <input type="number" id="fGross" placeholder="0" min="0" step="1" oninput="calcWeights(false)" required />
+          </div>
+          <div>
+            <label for="fNet">Net Weight (kg) — Auto / Manual</label>
+            <input type="number" id="fNet" placeholder="Auto or manual" min="0" step="1" oninput="calcWeights(true)" />
+          </div>
+          <div>
+            <label for="fMobile">Mobile / Vehicle (Optional)</label>
+            <input type="text" id="fMobile" placeholder="Mobile or Vehicle (optional)" />
+          </div>
+        </div>
+
+        <div style="margin-top:10px;">
+          <label for="fNote">Note (Optional)</label>
+          <input type="text" id="fNote" placeholder="Optional note (can fill later)" />
+        </div>
+
+        <div class="calc-bar">
+          <span>Net Wt: <strong id="calcNet">0 kg</strong></span>
+          <span>Tons: <strong id="calcTons">0.000 T</strong></span>
+          <span>Ton Gap: <strong id="calcGap">0.000 T</strong></span>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="ghost-btn" onclick="closeEntryModal()">Cancel</button>
+          <button type="submit" class="primary-btn">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="billModal" onclick="if(event.target===this)closeBillModal()">
+    <div class="modal-box bill-box">
+      <div class="modal-top no-print">
+        <div class="modal-title">SKD ASPHALT — Material Bill</div>
+        <div class="top-right">
+          <button type="button" class="primary-btn" onclick="window.print()">Print Bill</button>
+          <button type="button" class="x-btn" onclick="closeBillModal()">✕</button>
+        </div>
+      </div>
+
+      <article class="bill-paper">
+        <div class="bill-head">
+          <div>
+            <div class="bill-co">SKD ASPHALT</div>
+            <div class="bill-tag">Material Weighment Slip</div>
+          </div>
+          <div class="bill-info">
+            <div><strong>Date:</strong> <span id="bDate">-</span></div>
+            <div><strong>Material:</strong> <span id="bMat">-</span></div>
+            <div><strong>Ref:</strong> <span id="bRef">-</span></div>
+          </div>
+        </div>
+
+        <table class="bill-grid">
+          <thead>
+            <tr>
+              <th>Material</th>
+              <th class="r">Empty (kg)</th>
+              <th class="r">Loaded (kg)</th>
+              <th class="r">Net Wt (kg)</th>
+              <th class="r">Tons</th>
+              <th class="r">Ton Gap</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <strong id="bMatCell">-</strong>
+                <div class="bill-subnote" id="bNote"></div>
+              </td>
+              <td class="r" id="bTare">0</td>
+              <td class="r" id="bGross">0</td>
+              <td class="r" id="bNet">0</td>
+              <td class="r" id="bTons">0.000 T</td>
+              <td class="r" id="bGap">0.000 T</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
     </div>
   </div>
 
