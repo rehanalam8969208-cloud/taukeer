@@ -1,35 +1,28 @@
 const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyROpduTAIVtYiju_429vsdeNUjaRorfNw0TiGuP7FPv9h1IAuBXn5F5IXzlVxY2OVp3A/exec";
 
-let entries = [];
-let materials = [];
-let activeBillItem = null;
-let manualNetOverride = false;
-let manualTonsOverride = false;
+let rowsData = [];
+let manualNet = false;
 
 function showToast(msg) {
   const el = document.getElementById("toast");
   if (!el) return;
   el.textContent = msg;
   el.style.display = "block";
-  clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 2200);
+  clearTimeout(window.__toastT);
+  window.__toastT = setTimeout(() => { el.style.display = "none"; }, 2000);
 }
 
 function toggleTheme() {
   const cur = document.documentElement.getAttribute("data-theme") || "light";
   const next = cur === "light" ? "dark" : "light";
   document.documentElement.setAttribute("data-theme", next);
-  localStorage.setItem("kwb_theme", next);
+  localStorage.setItem("kmb_theme", next);
   document.getElementById("themeToggleBtn").textContent = next === "light" ? "Dark Mode" : "Light Mode";
 }
 
-function fmtMoney(num) {
-  return "₹" + Number(num || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function fmtDateStr(val) {
-  if (!val) return "";
-  const s = String(val).trim();
+function fmtDate(v) {
+  if (!v) return "";
+  const s = String(v).trim();
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
   const d = new Date(s);
   if (!isNaN(d.getTime())) {
@@ -38,8 +31,8 @@ function fmtDateStr(val) {
   return s;
 }
 
-async function apiGet(query) {
-  const res = await fetch(WEB_APP_URL + "?" + query);
+async function apiGet(q) {
+  const res = await fetch(WEB_APP_URL + "?" + q);
   return res.json();
 }
 
@@ -52,146 +45,119 @@ async function apiPost(payload) {
   return res.json();
 }
 
-async function refreshEntries() {
+async function loadData() {
   try {
-    const [eRes, mRes] = await Promise.all([
-      apiGet("action=entries"),
-      apiGet("action=materials")
-    ]);
-    if (eRes && eRes.status === "success") entries = eRes.data || [];
-    if (mRes && mRes.status === "success") materials = mRes.data || [];
-  } catch (err) {
-    // Keep UI responsive
+    const res = await apiGet("action=entries");
+    if (res && res.status === "success") {
+      rowsData = res.data || [];
+    }
+  } catch (e) {
+    // Keep table interactive
   }
-  populateMaterialFilters();
-  renderDashboard();
+  renderBook();
 }
 
-function populateMaterialFilters() {
-  const filterSel = document.getElementById("materialFilter");
-  const dl = document.getElementById("materialDatalist");
-  const names = new Set(["Jhalli"]);
-  materials.forEach(m => { if (m.material_name) names.add(String(m.material_name).trim()); });
-  entries.forEach(e => { if (e.material) names.add(String(e.material).trim()); });
-
-  const currentFilter = filterSel.value || "ALL";
-  filterSel.innerHTML = `<option value="ALL">All Materials</option>` +
-    Array.from(names).map(n => `<option value="${n}">${n}</option>`).join("");
-  if (Array.from(filterSel.options).some(o => o.value === currentFilter)) {
-    filterSel.value = currentFilter;
+function computeNetKg(row) {
+  if (row.net_wt !== "" && row.net_wt !== undefined && row.net_wt !== null && !isNaN(Number(row.net_wt))) {
+    return Number(row.net_wt);
   }
-
-  dl.innerHTML = Array.from(names).map(n => `<option value="${n}">`).join("");
+  const gross = Number(row.gross_wt || 0);
+  const tare = Number(row.tare_wt || 0);
+  return Math.max(0, gross - tare);
 }
 
-function onDefaultRateChange() {
-  const r = Number(document.getElementById("defaultRateInput").value || 0);
-  localStorage.setItem("kwb_default_rate", String(r));
-  const fRate = document.getElementById("fRatePerTon");
-  if (fRate && (!fRate.value || Number(fRate.value) === 0)) {
-    fRate.value = r;
-  }
-}
+function renderBook() {
+  const q = (document.getElementById("searchBox").value || "").trim().toLowerCase();
+  const cat = document.getElementById("catFilter").value || "ALL";
 
-function renderDashboard() {
-  const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
-  const matFilter = document.getElementById("materialFilter").value || "ALL";
-
-  const filtered = entries.filter(row => {
-    const matchMat = matFilter === "ALL" || String(row.material || "").toLowerCase() === matFilter.toLowerCase();
-    const hay = `${row.slip_no || ""} ${row.vehicle_no || ""} ${row.party_name || ""} ${row.material || ""} ${row.date || ""}`.toLowerCase();
+  const filtered = rowsData.filter(r => {
+    const mat = String(r.material || "").trim();
+    const matchCat = cat === "ALL" || mat.toLowerCase() === cat.toLowerCase();
+    const hay = `${fmtDate(r.date)} ${mat} ${r.vehicle_no || ""} ${r.slip_no || ""} ${r.remark || ""}`.toLowerCase();
     const matchQ = !q || hay.includes(q);
-    return matchMat && matchQ;
+    return matchCat && matchQ;
   });
+
+  const chrono = [...filtered].reverse();
+  const gapBySlip = {};
+  for (let i = 0; i < chrono.length; i++) {
+    const curNet = computeNetKg(chrono[i]);
+    if (i === 0) {
+      gapBySlip[i] = 0;
+    } else {
+      const prevNet = computeNetKg(chrono[i - 1]);
+      gapBySlip[i] = Number(((curNet - prevNet) / 1000).toFixed(3));
+    }
+  }
 
   let totalNetKg = 0;
-  let totalTons = 0;
-  let totalTaxable = 0;
-  const datesSet = new Set();
+  const matTons = { "12mm": 0, "6mm": 0, "20mm": 0, "M-Sand": 0 };
 
   filtered.forEach(r => {
-    const gross = Number(r.gross_wt || 0);
-    const tare = Number(r.tare_wt || 0);
-    const net = (r.net_wt !== "" && r.net_wt !== undefined) ? Number(r.net_wt) : Math.max(0, gross - tare);
-    const tons = (r.tons !== "" && r.tons !== undefined) ? Number(r.tons) : Number((net / 1000).toFixed(3));
-    const rate = Number(r.rate_per_ton || 0);
-    const amt = (r.amount !== "" && r.amount !== undefined) ? Number(r.amount) : Number((tons * rate).toFixed(2));
+    const net = computeNetKg(r);
     totalNetKg += net;
-    totalTons += tons;
-    totalTaxable += amt;
-    const dStr = fmtDateStr(r.date);
-    if (dStr) datesSet.add(dStr);
+    const tons = net / 1000;
+    const mKey = String(r.material || "").trim();
+    if (mKey === "12mm") matTons["12mm"] += tons;
+    else if (mKey === "6mm") matTons["6mm"] += tons;
+    else if (mKey === "20mm") matTons["20mm"] += tons;
+    else if (mKey.toLowerCase().includes("sand")) matTons["M-Sand"] += tons;
   });
 
-  const gstPct = 5;
-  const grandTotal = totalTaxable * (1 + gstPct / 100);
-  const sortedDates = Array.from(datesSet).sort();
+  document.getElementById("kpiCount").textContent = String(filtered.length);
+  document.getElementById("kpiNetKg").textContent = `${Math.round(totalNetKg).toLocaleString("en-IN")} kg`;
+  document.getElementById("kpiNetTons").textContent = `${(totalNetKg / 1000).toFixed(3)} Tons`;
+  document.getElementById("kpi12_6").textContent = `${matTons["12mm"].toFixed(3)} T / ${matTons["6mm"].toFixed(3)} T`;
+  document.getElementById("kpi20_msand").textContent = `${matTons["20mm"].toFixed(3)} T / ${matTons["M-Sand"].toFixed(3)} T`;
 
-  document.getElementById("kpiSlips").textContent = String(filtered.length);
-  document.getElementById("kpiTons").textContent = `${totalTons.toFixed(3)} T`;
-  document.getElementById("kpiNetKg").textContent = `${Math.round(totalNetKg).toLocaleString("en-IN")} kg Net Weight`;
-  document.getElementById("kpiAmount").textContent = fmtMoney(grandTotal);
-  document.getElementById("kpiPeriod").textContent = sortedDates.length
-    ? (sortedDates.length === 1 ? sortedDates[0] : `${sortedDates[0]} to ${sortedDates[sortedDates.length - 1]}`)
-    : "-";
-  document.getElementById("kpiActiveDays").textContent = `${sortedDates.length} Active Days`;
-
-  const tbody = document.getElementById("entriesTableBody");
+  const tbody = document.getElementById("bookTableBody");
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="empty-cell">No weighment entries found. Click "+ New Weighment" to add.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-cell">No entries found. Click "+ New Entry" to add Date, Material, Empty &amp; Loaded weight.</td></tr>`;
     return;
   }
 
   tbody.innerHTML = filtered.map((r, idx) => {
-    const gross = Number(r.gross_wt || 0);
     const tare = Number(r.tare_wt || 0);
-    const net = (r.net_wt !== "" && r.net_wt !== undefined) ? Number(r.net_wt) : Math.max(0, gross - tare);
-    const tons = (r.tons !== "" && r.tons !== undefined) ? Number(r.tons) : Number((net / 1000).toFixed(3));
-    const rate = Number(r.rate_per_ton || 0);
-    const taxable = (r.amount !== "" && r.amount !== undefined) ? Number(r.amount) : Number((tons * rate).toFixed(2));
-    const grand = taxable * 1.05;
+    const gross = Number(r.gross_wt || 0);
+    const net = computeNetKg(r);
+    const tons = (net / 1000).toFixed(3);
+    const chronoIdx = filtered.length - 1 - idx;
+    const gap = gapBySlip[chronoIdx] || 0;
+    const gapLabel = (gap > 0 ? "+" : "") + gap.toFixed(3) + " T";
 
     return `
-      <tr onclick="openBillByIndex(${idx})">
-        <td><strong>${r.slip_no || "-"}</strong><div class="brand-sub">${fmtDateStr(r.date)}</div></td>
-        <td><strong>${r.vehicle_no || "-"}</strong><div class="brand-sub">${r.party_name || "Cash / Party"}</div></td>
-        <td><span class="badge-mat">${r.material || "Jhalli"}</span></td>
-        <td>G: ${gross} kg<div class="brand-sub">T: ${tare} kg</div></td>
-        <td><strong>${net} kg</strong><div class="brand-sub">${tons.toFixed(3)} Ton</div></td>
-        <td><strong>${fmtMoney(grand)}</strong></td>
+      <tr onclick="openBill(${idx})">
+        <td><strong>${fmtDate(r.date) || "-"}</strong></td>
+        <td><span class="mat-pill">${r.material || "-"}</span></td>
+        <td>${tare.toLocaleString("en-IN")} kg</td>
+        <td>${gross.toLocaleString("en-IN")} kg</td>
+        <td><strong>${net.toLocaleString("en-IN")} kg</strong><div class="brand-sub">${tons} T</div></td>
+        <td><strong>${gapLabel}</strong></td>
         <td onclick="event.stopPropagation()">
-          <button type="button" class="pill-btn" onclick="openBillByIndex(${idx})">Bill</button>
+          <button type="button" class="pill-btn" onclick="openBill(${idx})">Bill</button>
         </td>
       </tr>
     `;
   }).join("");
 
-  window.__filteredEntries = filtered;
+  window.__viewRows = filtered;
+  window.__viewGaps = gapBySlip;
 }
 
-function openNewSlip() {
-  manualNetOverride = false;
-  manualTonsOverride = false;
+function openNewEntry() {
+  manualNet = false;
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const defRate = Number(localStorage.getItem("kwb_default_rate") || document.getElementById("defaultRateInput").value || 1200);
 
-  document.getElementById("entryModalTitle").textContent = "New Weighment Entry";
-  document.getElementById("fSlipNo").value = "WB-" + String(Date.now()).slice(-6);
   document.getElementById("fDate").value = today;
+  document.getElementById("fMaterial").value = "12mm";
+  document.getElementById("fTare").value = "";
+  document.getElementById("fGross").value = "";
+  document.getElementById("fNet").value = "";
   document.getElementById("fVehicle").value = "";
-  document.getElementById("fParty").value = "";
-  document.getElementById("fMaterial").value = "Jhalli";
-  document.getElementById("fRatePerTon").value = defRate;
-  document.getElementById("fGrossWt").value = "";
-  document.getElementById("fTareWt").value = "";
-  document.getElementById("fNetWt").value = "";
-  document.getElementById("fTons").value = "";
-  document.getElementById("fGstPct").value = 5;
-  document.getElementById("fAmount").value = "";
   document.getElementById("fRemark").value = "";
 
-  recalcTotalsPreview();
+  syncNetCalc(false);
   document.getElementById("entryModal").classList.add("open");
 }
 
@@ -199,149 +165,89 @@ function closeEntryModal() {
   document.getElementById("entryModal").classList.remove("open");
 }
 
-function recalcFromInputs(resetManual) {
-  if (resetManual) {
-    manualNetOverride = false;
-    manualTonsOverride = false;
+function syncNetCalc(isManualEdit) {
+  if (isManualEdit) {
+    manualNet = true;
   }
-  const gross = Number(document.getElementById("fGrossWt").value || 0);
-  const tare = Number(document.getElementById("fTareWt").value || 0);
-  const rate = Number(document.getElementById("fRatePerTon").value || 0);
+  const tare = Number(document.getElementById("fTare").value || 0);
+  const gross = Number(document.getElementById("fGross").value || 0);
+  const netInput = document.getElementById("fNet");
 
-  let net = Number(document.getElementById("fNetWt").value || 0);
-  if (!manualNetOverride) {
-    net = Math.max(0, gross - tare);
-    document.getElementById("fNetWt").value = net;
-  }
-
-  let tons = Number(document.getElementById("fTons").value || 0);
-  if (!manualTonsOverride) {
-    tons = Number((net / 1000).toFixed(3));
-    document.getElementById("fTons").value = tons;
+  let netVal = Number(netInput.value || 0);
+  if (!manualNet) {
+    netVal = Math.max(0, gross - tare);
+    netInput.value = netVal;
   }
 
-  const taxable = Number((tons * rate).toFixed(2));
-  document.getElementById("fAmount").value = taxable;
-  recalcTotalsPreview();
+  const prevNet = rowsData.length ? computeNetKg(rowsData[0]) : netVal;
+  const gapTons = rowsData.length ? ((netVal - prevNet) / 1000) : 0;
+
+  document.getElementById("prevNet").textContent = `${netVal} kg`;
+  document.getElementById("prevTons").textContent = `${(netVal / 1000).toFixed(3)} T`;
+  document.getElementById("prevGap").textContent = `${(gapTons > 0 ? "+" : "")}${gapTons.toFixed(3)} T`;
 }
 
-function recalcFromManualNet() {
-  manualNetOverride = true;
-  manualTonsOverride = false;
-  const net = Number(document.getElementById("fNetWt").value || 0);
-  const rate = Number(document.getElementById("fRatePerTon").value || 0);
-  const tons = Number((net / 1000).toFixed(3));
-  document.getElementById("fTons").value = tons;
-  document.getElementById("fAmount").value = Number((tons * rate).toFixed(2));
-  recalcTotalsPreview();
-}
-
-function recalcFromManualTons() {
-  manualTonsOverride = true;
-  const tons = Number(document.getElementById("fTons").value || 0);
-  const rate = Number(document.getElementById("fRatePerTon").value || 0);
-  document.getElementById("fAmount").value = Number((tons * rate).toFixed(2));
-  recalcTotalsPreview();
-}
-
-function recalcTotalsPreview() {
-  const net = Number(document.getElementById("fNetWt").value || 0);
-  const tons = Number(document.getElementById("fTons").value || 0);
-  const rate = Number(document.getElementById("fRatePerTon").value || 0);
-  const amtInput = document.getElementById("fAmount").value;
-  const taxable = (amtInput !== "" && amtInput !== null) ? Number(amtInput) : Number((tons * rate).toFixed(2));
-  const gstPct = Number(document.getElementById("fGstPct").value || 0);
-  const grand = taxable * (1 + gstPct / 100);
-
-  document.getElementById("prevNetKg").textContent = `${net} kg`;
-  document.getElementById("prevTons").textContent = `${tons.toFixed(3)} T`;
-  document.getElementById("prevTaxable").textContent = fmtMoney(taxable);
-  document.getElementById("prevGrand").textContent = fmtMoney(grand);
-}
-
-async function submitEntry(ev) {
+async function saveEntry(ev) {
   ev.preventDefault();
+  const tare = Number(document.getElementById("fTare").value || 0);
+  const gross = Number(document.getElementById("fGross").value || 0);
+  const netRaw = document.getElementById("fNet").value;
+  const net = (netRaw !== "" && netRaw !== null) ? Number(netRaw) : Math.max(0, gross - tare);
+  const tons = Number((net / 1000).toFixed(3));
+
   const payload = {
     action: "add_entry",
-    slip_no: document.getElementById("fSlipNo").value.trim(),
+    slip_no: "MAT-" + String(Date.now()).slice(-6),
     date: document.getElementById("fDate").value,
+    material: document.getElementById("fMaterial").value,
+    tare_wt: tare,
+    gross_wt: gross,
+    net_wt: net,
+    tons: tons,
+    rate_per_ton: 0,
+    amount: 0,
     vehicle_no: document.getElementById("fVehicle").value.trim().toUpperCase(),
-    party_name: document.getElementById("fParty").value.trim(),
-    material: document.getElementById("fMaterial").value.trim() || "Jhalli",
-    gross_wt: Number(document.getElementById("fGrossWt").value || 0),
-    tare_wt: Number(document.getElementById("fTareWt").value || 0),
-    net_wt: Number(document.getElementById("fNetWt").value || 0),
-    tons: Number(document.getElementById("fTons").value || 0),
-    rate_per_ton: Number(document.getElementById("fRatePerTon").value || 0),
-    amount: Number(document.getElementById("fAmount").value || 0),
     remark: document.getElementById("fRemark").value.trim()
   };
 
   await apiPost(payload);
   closeEntryModal();
-  showToast("Weighment & Bill Saved");
-  await refreshEntries();
+  showToast("Entry Saved");
+  await loadData();
 }
 
-function openBillByIndex(idx) {
-  const list = window.__filteredEntries || entries;
-  const item = list[idx];
-  if (!item) return;
-  activeBillItem = item;
+function openBill(idx) {
+  const list = window.__viewRows || rowsData;
+  const r = list[idx];
+  if (!r) return;
+  const tare = Number(r.tare_wt || 0);
+  const gross = Number(r.gross_wt || 0);
+  const net = computeNetKg(r);
+  const tons = (net / 1000).toFixed(3);
+  const chronoIdx = list.length - 1 - idx;
+  const gap = (window.__viewGaps && window.__viewGaps[chronoIdx]) || 0;
 
-  const gross = Number(item.gross_wt || 0);
-  const tare = Number(item.tare_wt || 0);
-  const net = (item.net_wt !== "" && item.net_wt !== undefined) ? Number(item.net_wt) : Math.max(0, gross - tare);
-  const tons = (item.tons !== "" && item.tons !== undefined) ? Number(item.tons) : Number((net / 1000).toFixed(3));
-  const rate = Number(item.rate_per_ton || 0);
-  const taxable = (item.amount !== "" && item.amount !== undefined) ? Number(item.amount) : Number((tons * rate).toFixed(2));
-  const gstTotalPct = 5;
-  const halfPct = gstTotalPct / 2;
-  const taxAmt = taxable * (gstTotalPct / 100);
-  const halfTax = taxAmt / 2;
-  const grand = taxable + taxAmt;
-
-  document.getElementById("bSlipNo").textContent = item.slip_no || "-";
-  document.getElementById("bDate").textContent = fmtDateStr(item.date) || "-";
-  document.getElementById("bVehicle").textContent = item.vehicle_no || "-";
-  document.getElementById("bParty").textContent = item.party_name || "Cash / Walk-in Party";
-  document.getElementById("bMaterial").textContent = item.material || "Jhalli";
-  document.getElementById("bRemark").textContent = item.remark ? `Note: ${item.remark}` : "";
-  document.getElementById("bGross").textContent = gross.toLocaleString("en-IN");
-  document.getElementById("bTare").textContent = tare.toLocaleString("en-IN");
-  document.getElementById("bNet").textContent = net.toLocaleString("en-IN");
-  document.getElementById("bTons").textContent = tons.toFixed(3);
-  document.getElementById("bRate").textContent = fmtMoney(rate);
-  document.getElementById("bTaxable").textContent = fmtMoney(taxable);
-
-  document.getElementById("bTotTaxable").textContent = fmtMoney(taxable);
-  document.getElementById("bCgstPct").textContent = String(halfPct);
-  document.getElementById("bSgstPct").textContent = String(halfPct);
-  document.getElementById("bCgstVal").textContent = fmtMoney(halfTax);
-  document.getElementById("bSgstVal").textContent = fmtMoney(halfTax);
-  document.getElementById("bGrandTotal").textContent = fmtMoney(grand);
+  document.getElementById("billDate").textContent = fmtDate(r.date) || "-";
+  document.getElementById("billMat").textContent = r.material || "-";
+  document.getElementById("billVeh").textContent = r.vehicle_no || "-";
+  document.getElementById("billMatCell").textContent = r.material || "-";
+  document.getElementById("billNote").textContent = r.remark || "";
+  document.getElementById("billTare").textContent = tare.toLocaleString("en-IN");
+  document.getElementById("billGross").textContent = gross.toLocaleString("en-IN");
+  document.getElementById("billNet").textContent = net.toLocaleString("en-IN");
+  document.getElementById("billTons").textContent = `${tons} T`;
+  document.getElementById("billGap").textContent = `${(gap > 0 ? "+" : "")}${gap.toFixed(3)} T`;
 
   document.getElementById("billModal").classList.add("open");
 }
 
 function closeBillModal() {
   document.getElementById("billModal").classList.remove("open");
-  activeBillItem = null;
 }
 
-function printCurrentBill() {
-  window.print();
-}
-
-(function initApp() {
-  const savedTheme = localStorage.getItem("kwb_theme") || "light";
+(function init() {
+  const savedTheme = localStorage.getItem("kmb_theme") || "light";
   document.documentElement.setAttribute("data-theme", savedTheme);
   document.getElementById("themeToggleBtn").textContent = savedTheme === "light" ? "Dark Mode" : "Light Mode";
-
-  const savedRate = localStorage.getItem("kwb_default_rate");
-  if (savedRate) {
-    document.getElementById("defaultRateInput").value = savedRate;
-  }
-
-  refreshEntries();
+  loadData();
 })();
