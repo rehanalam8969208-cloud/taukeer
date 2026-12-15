@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Karnataka Weighbridge &amp; Material Bill</title>
+  <title>Karnataka Material Weighment Book</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,75 +12,75 @@
   <div class="app-shell">
     <header class="topbar no-print">
       <div class="brand-box">
-        <div class="brand-name">KARNATAKA WEIGHBRIDGE &amp; BILLING</div>
-        <div class="brand-sub">Material Weighment &amp; Tax Invoice Desk</div>
+        <div class="brand-name">KARNATAKA MATERIAL BOOK</div>
+        <div class="brand-sub">12mm • 6mm • 20mm • M-Sand Weighment &amp; Bill</div>
       </div>
       <div class="top-actions">
         <button type="button" class="pill-btn" id="themeToggleBtn" onclick="toggleTheme()">Dark Mode</button>
-        <button type="button" class="primary-btn" onclick="openNewSlip()">+ New Weighment</button>
+        <button type="button" class="primary-btn" onclick="openNewEntry()">+ New Entry</button>
       </div>
     </header>
 
-    <main id="view-dashboard" class="page active no-print">
+    <main id="view-dashboard" class="no-print">
       <section class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">Total Slips</div>
-          <div class="kpi-value" id="kpiSlips">0</div>
-          <div class="kpi-note">Recorded Weighments</div>
+          <div class="kpi-label">Total Entries</div>
+          <div class="kpi-value" id="kpiCount">0</div>
+          <div class="kpi-note">Recorded Trips</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Total Material (Tons)</div>
-          <div class="kpi-value" id="kpiTons">0.000 T</div>
-          <div class="kpi-note" id="kpiNetKg">0 kg Net Weight</div>
+          <div class="kpi-label">Total Net Weight</div>
+          <div class="kpi-value" id="kpiNetKg">0 kg</div>
+          <div class="kpi-note" id="kpiNetTons">0.000 Tons</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Total Material Value</div>
-          <div class="kpi-value" id="kpiAmount">₹0</div>
-          <div class="kpi-note">Incl. GST (CGST + SGST)</div>
+          <div class="kpi-label">12mm / 6mm</div>
+          <div class="kpi-value mid-val" id="kpi12_6">0.000 T / 0.000 T</div>
+          <div class="kpi-note">Aggregate Tons</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Period Range</div>
-          <div class="kpi-value small-val" id="kpiPeriod">-</div>
-          <div class="kpi-note" id="kpiActiveDays">0 Active Days</div>
+          <div class="kpi-label">20mm / M-Sand</div>
+          <div class="kpi-value mid-val" id="kpi20_msand">0.000 T / 0.000 T</div>
+          <div class="kpi-note">Aggregate &amp; Sand Tons</div>
         </div>
       </section>
 
-      <section class="panel filter-bar">
-        <input type="text" id="searchInput" placeholder="Search vehicle no, party, slip no or material..." oninput="renderDashboard()" />
-        <select id="materialFilter" onchange="renderDashboard()">
+      <section class="panel filter-row">
+        <input type="text" id="searchBox" placeholder="Search date, vehicle, slip or material..." oninput="renderBook()" />
+        <select id="catFilter" onchange="renderBook()">
           <option value="ALL">All Materials</option>
+          <option value="12mm">12mm</option>
+          <option value="6mm">6mm</option>
+          <option value="20mm">20mm</option>
+          <option value="M-Sand">M-Sand</option>
         </select>
-        <button type="button" class="ghost-btn" onclick="refreshEntries()">Refresh</button>
+        <button type="button" class="ghost-btn" onclick="loadData()">Refresh</button>
       </section>
 
       <section class="panel">
         <div class="panel-head">
           <div>
-            <div class="panel-title">Weighment &amp; Bill Register</div>
-            <div class="panel-sub">Tap any row or "Bill" to open Karnataka Tax Invoice &amp; Print</div>
-          </div>
-          <div class="rate-quick">
-            <label for="defaultRateInput">Default Rate (₹/Ton):</label>
-            <input type="number" id="defaultRateInput" value="1200" min="0" step="10" onchange="onDefaultRateChange()" />
+            <div class="panel-title">Material Book Register</div>
+            <div class="panel-sub">Shows Date, Material, Empty (Tare), Loaded (Gross), Net Weight &amp; Ton Gap • Tap row for Bill</div>
           </div>
         </div>
 
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="book-table">
             <thead>
               <tr>
-                <th>Slip / Date</th>
-                <th>Vehicle &amp; Party</th>
+                <th>Date</th>
                 <th>Material</th>
-                <th>Gross / Tare</th>
-                <th>Net / Tons</th>
-                <th>Grand Total</th>
-                <th>Action</th>
+                <th>Empty (Tare)</th>
+                <th>Loaded (Gross)</th>
+                <th>Net Weight</th>
+                <th>Ton Gap</th>
+                <th>Bill</th>
               </tr>
             </thead>
-            <tbody id="entriesTableBody">
+            <tbody id="bookTableBody">
               <tr>
-                <td colspan="7" class="empty-cell">Loading weighment records...</td>
+                <td colspan="7" class="empty-cell">Loading material entries...</td>
               </tr>
             </tbody>
           </table>
@@ -91,158 +91,110 @@
     <div class="modal-backdrop no-print" id="entryModal" onclick="if(event.target===this)closeEntryModal()">
       <div class="modal-card">
         <div class="modal-head">
-          <div class="modal-title" id="entryModalTitle">New Weighment Entry</div>
+          <div class="modal-title">New Material Entry</div>
           <button type="button" class="close-btn" onclick="closeEntryModal()">✕</button>
         </div>
 
-        <form id="weighmentForm" onsubmit="submitEntry(event)">
+        <form id="entryForm" onsubmit="saveEntry(event)">
           <div class="form-grid">
-            <div>
-              <label for="fSlipNo">Slip / Bill No.</label>
-              <input type="text" id="fSlipNo" required />
-            </div>
             <div>
               <label for="fDate">Date</label>
               <input type="date" id="fDate" required />
             </div>
             <div>
-              <label for="fVehicle">Vehicle No.</label>
-              <input type="text" id="fVehicle" placeholder="KA-01-AB-1234" required />
-            </div>
-            <div>
-              <label for="fParty">Party / Supplier Name</label>
-              <input type="text" id="fParty" placeholder="Customer / Supplier Name" />
-            </div>
-            <div>
               <label for="fMaterial">Material</label>
-              <input type="text" id="fMaterial" value="Jhalli" list="materialDatalist" required />
-              <datalist id="materialDatalist"></datalist>
+              <select id="fMaterial" required>
+                <option value="12mm">12mm</option>
+                <option value="6mm">6mm</option>
+                <option value="20mm">20mm</option>
+                <option value="M-Sand">M-Sand</option>
+              </select>
             </div>
             <div>
-              <label for="fRatePerTon">Rate per Ton (₹)</label>
-              <input type="number" id="fRatePerTon" value="1200" min="0" step="0.01" oninput="recalcFromInputs(false)" required />
+              <label for="fTare">Empty Weight — Tare (kg)</label>
+              <input type="number" id="fTare" placeholder="0" min="0" step="1" oninput="syncNetCalc(false)" required />
             </div>
             <div>
-              <label for="fGrossWt">Loaded Weight — Gross (kg)</label>
-              <input type="number" id="fGrossWt" placeholder="0" min="0" step="1" oninput="recalcFromInputs(true)" required />
+              <label for="fGross">Loaded Weight — Gross (kg)</label>
+              <input type="number" id="fGross" placeholder="0" min="0" step="1" oninput="syncNetCalc(false)" required />
             </div>
             <div>
-              <label for="fTareWt">Empty Weight — Tare (kg)</label>
-              <input type="number" id="fTareWt" placeholder="0" min="0" step="1" oninput="recalcFromInputs(true)" required />
+              <label for="fNet">Net Weight (kg) — Auto / Manual</label>
+              <input type="number" id="fNet" placeholder="Auto or manual kg" min="0" step="1" oninput="syncNetCalc(true)" />
             </div>
             <div>
-              <label for="fNetWt">Net Weight (kg) — Auto / Manual</label>
-              <input type="number" id="fNetWt" placeholder="Auto calculated" min="0" step="1" oninput="recalcFromManualNet()" />
-            </div>
-            <div>
-              <label for="fTons">Weight in Tons (T) — Auto / Manual</label>
-              <input type="number" id="fTons" placeholder="Auto calculated" min="0" step="0.001" oninput="recalcFromManualTons()" />
-            </div>
-            <div>
-              <label for="fGstPct">GST % (CGST + SGST Split)</label>
-              <input type="number" id="fGstPct" value="5" min="0" max="28" step="0.5" oninput="recalcTotalsPreview()" />
-            </div>
-            <div>
-              <label for="fAmount">Taxable / Total Preview (₹)</label>
-              <input type="number" id="fAmount" step="0.01" oninput="recalcTotalsPreview()" />
+              <label for="fVehicle">Vehicle No. (Optional)</label>
+              <input type="text" id="fVehicle" placeholder="KA-01-AB-1234" />
             </div>
           </div>
 
           <div class="full-field">
-            <label for="fRemark">Remarks / Weighbridge Note</label>
+            <label for="fRemark">Note (Optional)</label>
             <input type="text" id="fRemark" placeholder="Optional note" />
           </div>
 
-          <div class="calc-strip">
-            <span>Net Wt: <strong id="prevNetKg">0 kg</strong></span>
-            <span>Tons: <strong id="prevTons">0.000 T</strong></span>
-            <span>Taxable: <strong id="prevTaxable">₹0.00</strong></span>
-            <span>Grand Total: <strong id="prevGrand">₹0.00</strong></span>
+          <div class="summary-bar">
+            <span>Net Weight: <strong id="prevNet">0 kg</strong></span>
+            <span>Net Tons: <strong id="prevTons">0.000 T</strong></span>
+            <span>Ton Gap vs Prev: <strong id="prevGap">0.000 T</strong></span>
           </div>
 
           <div class="modal-footer">
             <button type="button" class="ghost-btn" onclick="closeEntryModal()">Cancel</button>
-            <button type="submit" class="primary-btn" id="btnSaveEntry">Save Weighment</button>
+            <button type="submit" class="primary-btn">Save Entry</button>
           </div>
         </form>
       </div>
     </div>
 
     <div class="modal-backdrop" id="billModal" onclick="if(event.target===this)closeBillModal()">
-      <div class="modal-card bill-modal-card">
+      <div class="modal-card bill-card">
         <div class="modal-head no-print">
-          <div class="modal-title">Karnataka Tax &amp; Weighment Bill</div>
+          <div class="modal-title">Material Bill</div>
           <div class="top-actions">
-            <button type="button" class="primary-btn" onclick="printCurrentBill()">Print Bill</button>
+            <button type="button" class="primary-btn" onclick="window.print()">Print Bill</button>
             <button type="button" class="close-btn" onclick="closeBillModal()">✕</button>
           </div>
         </div>
 
-        <article class="invoice-sheet" id="printableInvoice">
-          <div class="inv-header">
+        <article class="bill-sheet">
+          <div class="bill-top">
             <div>
-              <div class="inv-company">KARNATAKA WEIGHBRIDGE &amp; TRADING CO.</div>
-              <div class="inv-addr">Bengaluru, Karnataka, India • Weighment &amp; Material Supply</div>
-              <div class="inv-gstin">GSTIN: 29AAAAA0000A1Z5 • State Code: 29 (Karnataka)</div>
+              <div class="bill-org">KARNATAKA MATERIAL WEIGHMENT</div>
+              <div class="bill-sub">Bengaluru, Karnataka • Material Weight Slip</div>
             </div>
-            <div class="inv-meta-box">
-              <div class="inv-doc-type">TAX INVOICE / WEIGHMENT SLIP</div>
-              <div><strong>Slip No:</strong> <span id="bSlipNo">-</span></div>
-              <div><strong>Date:</strong> <span id="bDate">-</span></div>
-              <div><strong>Vehicle:</strong> <span id="bVehicle">-</span></div>
+            <div class="bill-meta">
+              <div><strong>Date:</strong> <span id="billDate">-</span></div>
+              <div><strong>Material:</strong> <span id="billMat">-</span></div>
+              <div><strong>Vehicle:</strong> <span id="billVeh">-</span></div>
             </div>
           </div>
 
-          <div class="inv-party-row">
-            <div><strong>Party / Customer:</strong> <span id="bParty">-</span></div>
-            <div><strong>Place of Supply:</strong> Karnataka (29)</div>
-          </div>
-
-          <table class="inv-table">
+          <table class="bill-tbl">
             <thead>
               <tr>
-                <th>Description / Material</th>
-                <th class="num">Gross (kg)</th>
-                <th class="num">Tare (kg)</th>
-                <th class="num">Net (kg)</th>
-                <th class="num">Tons</th>
-                <th class="num">Rate/Ton</th>
-                <th class="num">Taxable (₹)</th>
+                <th>Material</th>
+                <th class="num">Empty (kg)</th>
+                <th class="num">Loaded (kg)</th>
+                <th class="num">Net Weight (kg)</th>
+                <th class="num">Net Tons</th>
+                <th class="num">Ton Gap</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td>
-                  <strong id="bMaterial">Jhalli</strong>
-                  <div class="inv-remark" id="bRemark"></div>
+                  <strong id="billMatCell">-</strong>
+                  <div class="bill-note" id="billNote"></div>
                 </td>
-                <td class="num" id="bGross">0</td>
-                <td class="num" id="bTare">0</td>
-                <td class="num" id="bNet">0</td>
-                <td class="num" id="bTons">0.000</td>
-                <td class="num" id="bRate">₹0.00</td>
-                <td class="num" id="bTaxable">₹0.00</td>
+                <td class="num" id="billTare">0</td>
+                <td class="num" id="billGross">0</td>
+                <td class="num" id="billNet">0</td>
+                <td class="num" id="billTons">0.000 T</td>
+                <td class="num" id="billGap">0.000 T</td>
               </tr>
             </tbody>
           </table>
-
-          <div class="inv-bottom-grid">
-            <div class="inv-terms">
-              <div><strong>Declaration:</strong></div>
-              <p>Weighment recorded as per weighbridge slip. Goods once weighed and billed are subject to Karnataka GST rules.</p>
-            </div>
-            <div class="inv-totals">
-              <div class="tot-row"><span>Taxable Value</span><strong id="bTotTaxable">₹0.00</strong></div>
-              <div class="tot-row"><span>CGST (<span id="bCgstPct">2.5</span>%)</span><strong id="bCgstVal">₹0.00</strong></div>
-              <div class="tot-row"><span>SGST (<span id="bSgstPct">2.5</span>%)</span><strong id="bSgstVal">₹0.00</strong></div>
-              <div class="tot-row grand"><span>Grand Total</span><strong id="bGrandTotal">₹0.00</strong></div>
-            </div>
-          </div>
-
-          <div class="inv-sign-row">
-            <span>Weighbridge Operator</span>
-            <span>Authorized Signatory</span>
-          </div>
         </article>
       </div>
     </div>
